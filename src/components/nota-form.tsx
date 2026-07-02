@@ -1,0 +1,224 @@
+import { useRef, useState } from "react";
+import { z } from "zod";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Loader2, Upload, X, FileText, Image as ImageIcon } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  ACCEPTED_EXTS,
+  removerArquivo,
+  uploadArquivo,
+  validateFile,
+  type Nota,
+} from "@/lib/notas";
+
+const schema = z.object({
+  fornecedor: z.string().trim().min(1, "Informe o fornecedor").max(200),
+  numero_nota: z.string().trim().max(50).optional(),
+  data_emissao: z.string().min(1, "Informe a data de emissão"),
+  motivo_devolucao: z.string().trim().min(1, "Informe o motivo").max(500),
+  observacoes: z.string().trim().max(2000).optional(),
+});
+
+type Props =
+  | { mode: "create"; initial?: undefined; onSuccess: (id: string) => void }
+  | { mode: "edit"; initial: Nota; onSuccess: (id: string) => void };
+
+export function NotaForm(props: Props) {
+  const qc = useQueryClient();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [fornecedor, setFornecedor] = useState(props.initial?.fornecedor ?? "");
+  const [numero, setNumero] = useState(props.initial?.numero_nota ?? "");
+  const [dataEmissao, setDataEmissao] = useState(props.initial?.data_emissao ?? "");
+  const [motivo, setMotivo] = useState(props.initial?.motivo_devolucao ?? "");
+  const [obs, setObs] = useState(props.initial?.observacoes ?? "");
+  const [file, setFile] = useState<File | null>(null);
+  const [removeExisting, setRemoveExisting] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const existingFileName = props.initial?.nome_arquivo;
+
+  const pickFile = (f: File | null) => {
+    if (!f) return;
+    const err = validateFile(f);
+    if (err) {
+      toast.error(err);
+      return;
+    }
+    setFile(f);
+    setRemoveExisting(false);
+  };
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = schema.safeParse({
+      fornecedor,
+      numero_nota: numero,
+      data_emissao: dataEmissao,
+      motivo_devolucao: motivo,
+      observacoes: obs,
+    });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message ?? "Verifique os campos");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      const userId = userData.user?.id;
+      if (!userId) throw new Error("Sessão expirada. Entre novamente.");
+
+      let arquivo_url = props.initial?.arquivo_url ?? null;
+      let nome_arquivo = props.initial?.nome_arquivo ?? null;
+
+      if (file) {
+        setUploading(true);
+        const up = await uploadArquivo(userId, file);
+        setUploading(false);
+        if (props.mode === "edit" && props.initial.arquivo_url) {
+          await removerArquivo(props.initial.arquivo_url);
+        }
+        arquivo_url = up.path;
+        nome_arquivo = up.nome;
+      } else if (removeExisting && props.mode === "edit" && props.initial.arquivo_url) {
+        await removerArquivo(props.initial.arquivo_url);
+        arquivo_url = null;
+        nome_arquivo = null;
+      }
+
+      const payload = {
+        fornecedor: parsed.data.fornecedor,
+        numero_nota: parsed.data.numero_nota?.trim() || null,
+        data_emissao: parsed.data.data_emissao,
+        motivo_devolucao: parsed.data.motivo_devolucao,
+        observacoes: parsed.data.observacoes?.trim() || null,
+        arquivo_url,
+        nome_arquivo,
+      };
+
+      if (props.mode === "create") {
+        const { data, error } = await supabase
+          .from("notas_fiscais")
+          .insert({ ...payload, criado_por: userId })
+          .select("id")
+          .single();
+        if (error) throw error;
+        toast.success("Nota cadastrada com sucesso");
+        qc.invalidateQueries({ queryKey: ["notas"] });
+        props.onSuccess(data.id);
+      } else {
+        const { error } = await supabase
+          .from("notas_fiscais")
+          .update(payload)
+          .eq("id", props.initial.id);
+        if (error) throw error;
+        toast.success("Nota atualizada");
+        qc.invalidateQueries({ queryKey: ["notas"] });
+        props.onSuccess(props.initial.id);
+      }
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Erro ao salvar");
+    } finally {
+      setUploading(false);
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={onSubmit} className="rounded-xl border bg-card p-5 sm:p-7 shadow-sm space-y-5">
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div className="sm:col-span-2 space-y-2">
+          <Label htmlFor="fornecedor">Fornecedor <span className="text-destructive">*</span></Label>
+          <Input id="fornecedor" value={fornecedor} onChange={(e) => setFornecedor(e.target.value)} placeholder="Ex: Distribuidora ABC Ltda" required maxLength={200} />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="numero">Número da nota</Label>
+          <Input id="numero" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Ex: 000123456" maxLength={50} />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="emissao">Data de emissão <span className="text-destructive">*</span></Label>
+          <Input id="emissao" type="date" value={dataEmissao} onChange={(e) => setDataEmissao(e.target.value)} required />
+        </div>
+
+        <div className="sm:col-span-2 space-y-2">
+          <Label htmlFor="motivo">Motivo da devolução <span className="text-destructive">*</span></Label>
+          <Input id="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex: Produto avariado" required maxLength={500} />
+        </div>
+
+        <div className="sm:col-span-2 space-y-2">
+          <Label htmlFor="obs">Observações</Label>
+          <Textarea id="obs" value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Informações complementares…" rows={4} maxLength={2000} />
+        </div>
+
+        <div className="sm:col-span-2 space-y-2">
+          <Label>Arquivo da nota (PDF, JPG ou PNG — até 20 MB)</Label>
+
+          {file ? (
+            <FilePreview name={file.name} size={file.size} onRemove={() => setFile(null)} />
+          ) : existingFileName && !removeExisting ? (
+            <div className="flex items-center gap-3 rounded-lg border bg-muted/30 px-4 py-3">
+              <FileText className="h-5 w-5 text-primary shrink-0" />
+              <span className="text-sm font-medium truncate flex-1">{existingFileName}</span>
+              <button type="button" onClick={() => setRemoveExisting(true)} className="text-xs text-destructive hover:underline shrink-0">Remover</button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="w-full rounded-lg border-2 border-dashed border-input hover:border-primary hover:bg-accent/30 transition-colors px-4 py-8 text-center"
+            >
+              <Upload className="h-6 w-6 mx-auto text-muted-foreground mb-2" />
+              <div className="text-sm font-medium">Clique para enviar um arquivo</div>
+              <div className="text-xs text-muted-foreground mt-1">PDF, JPG, JPEG ou PNG • máx. 20 MB</div>
+            </button>
+          )}
+
+          <input
+            ref={fileRef}
+            type="file"
+            accept={ACCEPTED_EXTS.join(",")}
+            className="hidden"
+            onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
+          />
+
+          {uploading && (
+            <div className="flex items-center gap-2 text-sm text-primary">
+              <Loader2 className="h-4 w-4 animate-spin" /> Enviando arquivo…
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t">
+        <Button type="submit" size="lg" disabled={submitting}>
+          {submitting ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Salvando…</> : props.mode === "create" ? "Cadastrar nota" : "Salvar alterações"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function FilePreview({ name, size, onRemove }: { name: string; size: number; onRemove: () => void }) {
+  const isImg = /\.(jpe?g|png)$/i.test(name);
+  return (
+    <div className="flex items-center gap-3 rounded-lg border bg-muted/30 px-4 py-3">
+      {isImg ? <ImageIcon className="h-5 w-5 text-primary shrink-0" /> : <FileText className="h-5 w-5 text-primary shrink-0" />}
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-medium truncate">{name}</div>
+        <div className="text-xs text-muted-foreground">{(size / 1024 / 1024).toFixed(2)} MB</div>
+      </div>
+      <button type="button" onClick={onRemove} className="p-1 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground shrink-0" aria-label="Remover">
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
