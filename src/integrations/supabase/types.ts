@@ -14,7 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      notas_fiscais: {
+        Row: {
+          arquivo_url: string | null
+          criado_por: string
+          data_cadastro: string
+          data_emissao: string
+          fornecedor: string
+          id: string
+          motivo_devolucao: string
+          nome_arquivo: string | null
+          numero_nota: string | null
+          observacoes: string | null
+          updated_at: string
+        }
+        Insert: {
+          arquivo_url?: string | null
+          criado_por: string
+          data_cadastro?: string
+          data_emissao: string
+          fornecedor: string
+          id?: string
+          motivo_devolucao: string
+          nome_arquivo?: string | null
+          numero_nota?: string | null
+          observacoes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          arquivo_url?: string | null
+          criado_por?: string
+          data_cadastro?: string
+          data_emissao?: string
+          fornecedor?: string
+          id?: string
+          motivo_devolucao?: string
+          nome_arquivo?: string | null
+          numero_nota?: string | null
+          observacoes?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
