@@ -1,0 +1,141 @@
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { FileText, Loader2 } from "lucide-react";
+
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+
+export const Route = createFileRoute("/auth")({
+  head: () => ({
+    meta: [
+      { title: "Entrar — NotaFiscal" },
+      { name: "description", content: "Acesse sua conta para gerenciar notas fiscais de devolução." },
+    ],
+  }),
+  component: AuthPage,
+});
+
+function AuthPage() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) navigate({ to: "/dashboard", replace: true });
+    });
+  }, [navigate]);
+
+  const validate = () => {
+    if (!email.trim() || !email.includes("@")) {
+      toast.error("Informe um e-mail válido");
+      return false;
+    }
+    if (password.length < 6) {
+      toast.error("A senha deve ter pelo menos 6 caracteres");
+      return false;
+    }
+    return true;
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) return;
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setLoading(false);
+    if (error) {
+      toast.error(error.message === "Invalid login credentials" ? "E-mail ou senha inválidos" : error.message);
+      return;
+    }
+    toast.success("Bem-vindo de volta!");
+    navigate({ to: "/dashboard", replace: true });
+  };
+
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) return;
+    setLoading(true);
+    const { error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { emailRedirectTo: `${window.location.origin}/dashboard` },
+    });
+    setLoading(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success("Conta criada! Você já pode entrar.");
+  };
+
+  return (
+    <div className="min-h-screen w-full bg-gradient-to-br from-background via-accent/30 to-secondary flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        <Link to="/" className="flex items-center justify-center gap-2 mb-8">
+          <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
+            <FileText className="h-6 w-6" />
+          </div>
+          <span className="text-2xl font-bold tracking-tight">NotaFiscal</span>
+        </Link>
+
+        <div className="rounded-2xl border bg-card shadow-xl p-6 sm:p-8">
+          <div className="text-center mb-6">
+            <h1 className="text-2xl font-bold">Bem-vindo</h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Gerencie suas notas fiscais de devolução
+            </p>
+          </div>
+
+          <Tabs defaultValue="login">
+            <TabsList className="grid w-full grid-cols-2 mb-6">
+              <TabsTrigger value="login">Entrar</TabsTrigger>
+              <TabsTrigger value="signup">Criar conta</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="login">
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="l-email">E-mail</Label>
+                  <Input id="l-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@empresa.com" autoComplete="email" required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="l-pass">Senha</Label>
+                  <Input id="l-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" required />
+                </div>
+                <Button type="submit" className="w-full" size="lg" disabled={loading}>
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Entrar"}
+                </Button>
+              </form>
+            </TabsContent>
+
+            <TabsContent value="signup">
+              <form onSubmit={handleSignup} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="s-email">E-mail</Label>
+                  <Input id="s-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@empresa.com" autoComplete="email" required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="s-pass">Senha</Label>
+                  <Input id="s-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" autoComplete="new-password" required />
+                </div>
+                <Button type="submit" className="w-full" size="lg" disabled={loading}>
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Criar conta"}
+                </Button>
+              </form>
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        <p className="text-center text-xs text-muted-foreground mt-6">
+          Seus dados são privados. Apenas você acessa suas notas.
+        </p>
+      </div>
+    </div>
+  );
+}
