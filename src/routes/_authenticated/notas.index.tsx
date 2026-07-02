@@ -273,12 +273,20 @@ function NotasList() {
                     <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{formatDateTime(n.data_cadastro)}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        <IconBtn label="Visualizar" as={Link} to="/notas/$id" params={{ id: n.id }}><Eye className="h-4 w-4" /></IconBtn>
-                        <IconBtn label="Editar" as={Link} to="/notas/$id/editar" params={{ id: n.id }}><Pencil className="h-4 w-4" /></IconBtn>
+                        <Link to="/notas/$id" params={{ id: n.id }} className={iconCls()} title="Visualizar" aria-label="Visualizar">
+                          <Eye className="h-4 w-4" />
+                        </Link>
+                        <Link to="/notas/$id/editar" params={{ id: n.id }} className={iconCls()} title="Editar" aria-label="Editar">
+                          <Pencil className="h-4 w-4" />
+                        </Link>
                         {n.arquivo_url && (
-                          <IconBtn label="Baixar arquivo" onClick={() => handleDownload(n)}><Download className="h-4 w-4" /></IconBtn>
+                          <button type="button" onClick={() => handleDownload(n)} className={iconCls()} title="Baixar arquivo" aria-label="Baixar">
+                            <Download className="h-4 w-4" />
+                          </button>
                         )}
-                        <IconBtn label="Excluir" onClick={() => setToDelete(n)} destructive><Trash2 className="h-4 w-4" /></IconBtn>
+                        <button type="button" onClick={() => setToDelete(n)} className={iconCls(true)} title="Excluir" aria-label="Excluir">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -325,30 +333,10 @@ function NotasList() {
   );
 }
 
-/* Small helper that renders either a Link or a button, both styled as an icon action */
-function IconBtn(
-  props:
-    | ({ label: string; as: typeof Link; children: React.ReactNode; destructive?: boolean } & React.ComponentProps<typeof Link>)
-    | { label: string; as?: undefined; onClick: () => void; children: React.ReactNode; destructive?: boolean },
-) {
-  const cls = `inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors ${
-    props.destructive
-      ? "border-transparent text-destructive hover:bg-destructive/10"
-      : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
+function iconCls(destructive = false) {
+  return `inline-flex h-8 w-8 items-center justify-center rounded-md border border-transparent transition-colors ${
+    destructive
+      ? "text-destructive hover:bg-destructive/10"
+      : "text-muted-foreground hover:bg-accent hover:text-foreground"
   }`;
-  if ("as" in props && props.as) {
-    const { label, as: _as, children, destructive: _d, ...rest } = props;
-    return (
-      // @ts-expect-error passthrough to Link
-      <Link {...rest} className={cls} title={label} aria-label={label}>
-        {children}
-      </Link>
-    );
-  }
-  const { label, onClick, children } = props as { label: string; onClick: () => void; children: React.ReactNode };
-  return (
-    <button type="button" onClick={onClick} className={cls} title={label} aria-label={label}>
-      {children}
-    </button>
-  );
 }
