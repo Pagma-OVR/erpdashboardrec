@@ -26,7 +26,7 @@ import {
   type Nota,
 } from "@/lib/notas";
 
-export const Route = createFileRoute("/_authenticated/notas/$id")({
+export const Route = createFileRoute("/_authenticated/notas/$id/")({
   head: () => ({
     meta: [{ title: "Visualizar nota — NotaFiscal" }],
   }),
