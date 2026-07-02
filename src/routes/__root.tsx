@@ -93,6 +93,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "NotaFiscal — Gestão de Devoluções" },
+      { name: "description", content: "Web app for managing digitized return invoices." },
+      { property: "og:description", content: "Web app for managing digitized return invoices." },
+      { name: "twitter:description", content: "Web app for managing digitized return invoices." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/a88ffc18-79ee-4924-b525-d0579e0a1df4/id-preview-72c9f06f--edc9684f-fa72-45a7-a20f-8bf96a3660ba.lovable.app-1782993697724.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/a88ffc18-79ee-4924-b525-d0579e0a1df4/id-preview-72c9f06f--edc9684f-fa72-45a7-a20f-8bf96a3660ba.lovable.app-1782993697724.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
