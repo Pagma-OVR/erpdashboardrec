@@ -16,16 +16,48 @@ export type Nota = {
 
 export const BUCKET = "notas-fiscais";
 export const MAX_FILE_SIZE = 20 * 1024 * 1024;
-export const ACCEPTED_TYPES = ["application/pdf", "image/jpeg", "image/jpg", "image/png"];
-export const ACCEPTED_EXTS = [".pdf", ".jpg", ".jpeg", ".png"];
+export const ACCEPTED_EXTS = [
+  ".pdf",
+  ".jpg", ".jpeg", ".jpe", ".jfif",
+  ".png", ".gif", ".webp", ".bmp", ".dib",
+  ".svg", ".svgz",
+  ".tif", ".tiff",
+  ".heic", ".heif", ".avif",
+  ".ico", ".apng",
+];
+export const ACCEPTED_INPUT = "application/pdf,image/*";
 
 export function validateFile(file: File): string | null {
   if (file.size > MAX_FILE_SIZE) return "Arquivo excede 20 MB.";
   const okType =
-    ACCEPTED_TYPES.includes(file.type) ||
+    file.type === "application/pdf" ||
+    file.type.startsWith("image/") ||
     ACCEPTED_EXTS.some((e) => file.name.toLowerCase().endsWith(e));
-  if (!okType) return "Apenas PDF, JPG, JPEG ou PNG são aceitos.";
+  if (!okType) return "Envie um PDF ou uma imagem em qualquer formato.";
   return null;
+}
+
+export function normalizarFornecedor(v: string): string {
+  return v.trim().replace(/\s+/g, " ").toLocaleLowerCase("pt-BR");
+}
+
+export async function listarFornecedores(): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("notas_fiscais")
+    .select("fornecedor")
+    .order("fornecedor", { ascending: true });
+  if (error) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const r of data ?? []) {
+    const v = (r.fornecedor ?? "").trim();
+    const key = normalizarFornecedor(v);
+    if (v && !seen.has(key)) {
+      seen.add(key);
+      out.push(v);
+    }
+  }
+  return out;
 }
 
 export async function uploadArquivo(userId: string, file: File): Promise<{ path: string; nome: string }> {

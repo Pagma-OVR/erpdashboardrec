@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { z } from "zod";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2, Upload, X, FileText, Image as ImageIcon } from "lucide-react";
 
@@ -10,7 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  ACCEPTED_EXTS,
+  ACCEPTED_INPUT,
+  listarFornecedores,
+  normalizarFornecedor,
   removerArquivo,
   uploadArquivo,
   validateFile,
@@ -41,6 +43,13 @@ export function NotaForm(props: Props) {
   const [removeExisting, setRemoveExisting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
+
+  
+  const { data: fornecedores = [] } = useQuery({
+    queryKey: ["fornecedores"],
+    queryFn: listarFornecedores,
+    staleTime: 60_000,
+  });
 
   const existingFileName = props.initial?.nome_arquivo;
 
@@ -93,8 +102,13 @@ export function NotaForm(props: Props) {
         nome_arquivo = null;
       }
 
+      const canonical =
+        fornecedores.find(
+          (f) => normalizarFornecedor(f) === normalizarFornecedor(parsed.data.fornecedor),
+        ) ?? parsed.data.fornecedor.trim().replace(/\s+/g, " ");
+
       const payload = {
-        fornecedor: parsed.data.fornecedor,
+        fornecedor: canonical,
         numero_nota: parsed.data.numero_nota?.trim() || null,
         data_emissao: parsed.data.data_emissao,
         motivo_devolucao: parsed.data.motivo_devolucao,
@@ -112,6 +126,7 @@ export function NotaForm(props: Props) {
         if (error) throw error;
         toast.success("Nota cadastrada com sucesso");
         qc.invalidateQueries({ queryKey: ["notas"] });
+        qc.invalidateQueries({ queryKey: ["fornecedores"] });
         props.onSuccess(data.id);
       } else {
         const { error } = await supabase
@@ -121,6 +136,7 @@ export function NotaForm(props: Props) {
         if (error) throw error;
         toast.success("Nota atualizada");
         qc.invalidateQueries({ queryKey: ["notas"] });
+        qc.invalidateQueries({ queryKey: ["fornecedores"] });
         props.onSuccess(props.initial.id);
       }
     } catch (err: unknown) {
@@ -136,7 +152,31 @@ export function NotaForm(props: Props) {
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2 space-y-2">
           <Label htmlFor="fornecedor">Fornecedor <span className="text-destructive">*</span></Label>
-          <Input id="fornecedor" value={fornecedor} onChange={(e) => setFornecedor(e.target.value)} placeholder="Ex: Distribuidora ABC Ltda" required maxLength={200} />
+          <Input
+            id="fornecedor"
+            list="fornecedores-list"
+            value={fornecedor}
+            onChange={(e) => setFornecedor(e.target.value)}
+            onBlur={() => {
+              const match = fornecedores.find(
+                (f) => normalizarFornecedor(f) === normalizarFornecedor(fornecedor),
+              );
+              if (match && match !== fornecedor) setFornecedor(match);
+            }}
+            placeholder="Ex: Distribuidora ABC Ltda"
+            required
+            maxLength={200}
+            autoComplete="off"
+          />
+          <datalist id="fornecedores-list">
+            {fornecedores.map((f) => (
+              <option key={f} value={f} />
+            ))}
+          </datalist>
+          {fornecedor.trim() &&
+            !fornecedores.some((f) => normalizarFornecedor(f) === normalizarFornecedor(fornecedor)) && (
+              <p className="text-xs text-muted-foreground">Novo fornecedor será criado.</p>
+            )}
         </div>
 
         <div className="space-y-2">
@@ -160,7 +200,7 @@ export function NotaForm(props: Props) {
         </div>
 
         <div className="sm:col-span-2 space-y-2">
-          <Label>Arquivo da nota (PDF, JPG ou PNG — até 20 MB)</Label>
+          <Label>Arquivo da nota (PDF ou imagem — até 20 MB)</Label>
 
           {file ? (
             <FilePreview name={file.name} size={file.size} onRemove={() => setFile(null)} />
@@ -178,17 +218,18 @@ export function NotaForm(props: Props) {
             >
               <Upload className="h-6 w-6 mx-auto text-muted-foreground mb-2" />
               <div className="text-sm font-medium">Clique para enviar um arquivo</div>
-              <div className="text-xs text-muted-foreground mt-1">PDF, JPG, JPEG ou PNG • máx. 20 MB</div>
+              <div className="text-xs text-muted-foreground mt-1">PDF ou imagem (qualquer formato) • máx. 20 MB</div>
             </button>
           )}
 
           <input
             ref={fileRef}
             type="file"
-            accept={ACCEPTED_EXTS.join(",")}
+            accept={ACCEPTED_INPUT}
             className="hidden"
             onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
           />
+
 
           {uploading && (
             <div className="flex items-center gap-2 text-sm text-primary">
