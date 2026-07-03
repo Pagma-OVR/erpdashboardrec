@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { z } from "zod";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2, Upload, X, FileText, Image as ImageIcon } from "lucide-react";
 
@@ -10,7 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  ACCEPTED_EXTS,
+  ACCEPTED_INPUT,
+  listarFornecedores,
+  normalizarFornecedor,
   removerArquivo,
   uploadArquivo,
   validateFile,
