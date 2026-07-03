@@ -44,7 +44,7 @@ export function NotaForm(props: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  const initialId = props.mode === "edit" ? props.initial.id : null;
+  
   const { data: fornecedores = [] } = useQuery({
     queryKey: ["fornecedores"],
     queryFn: listarFornecedores,
