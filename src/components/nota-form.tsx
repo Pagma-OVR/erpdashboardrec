@@ -126,6 +126,7 @@ export function NotaForm(props: Props) {
         if (error) throw error;
         toast.success("Nota cadastrada com sucesso");
         qc.invalidateQueries({ queryKey: ["notas"] });
+        qc.invalidateQueries({ queryKey: ["fornecedores"] });
         props.onSuccess(data.id);
       } else {
         const { error } = await supabase
