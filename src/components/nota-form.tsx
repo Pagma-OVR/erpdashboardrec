@@ -136,6 +136,7 @@ export function NotaForm(props: Props) {
         if (error) throw error;
         toast.success("Nota atualizada");
         qc.invalidateQueries({ queryKey: ["notas"] });
+        qc.invalidateQueries({ queryKey: ["fornecedores"] });
         props.onSuccess(props.initial.id);
       }
     } catch (err: unknown) {
