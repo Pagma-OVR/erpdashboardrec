@@ -102,8 +102,13 @@ export function NotaForm(props: Props) {
         nome_arquivo = null;
       }
 
+      const canonical =
+        fornecedores.find(
+          (f) => normalizarFornecedor(f) === normalizarFornecedor(parsed.data.fornecedor),
+        ) ?? parsed.data.fornecedor.trim().replace(/\s+/g, " ");
+
       const payload = {
-        fornecedor: parsed.data.fornecedor,
+        fornecedor: canonical,
         numero_nota: parsed.data.numero_nota?.trim() || null,
         data_emissao: parsed.data.data_emissao,
         motivo_devolucao: parsed.data.motivo_devolucao,
