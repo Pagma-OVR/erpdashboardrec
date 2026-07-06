@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, FileText, Plus, LogOut, Menu, X } from "lucide-react";
+import { LayoutDashboard, FileText, Plus, LogOut, Menu, X, Receipt, UserCog } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
