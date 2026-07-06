@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCanhotosRouteImport } from './routes/_authenticated/canhotos'
 import { Route as AuthenticatedNotasIndexRouteImport } from './routes/_authenticated/notas.index'
@@ -32,6 +33,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/canhotos': typeof AuthenticatedCanhotosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/perfil': typeof AuthenticatedPerfilRoute
   '/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/notas/': typeof AuthenticatedNotasIndexRoute
   '/notas/$id/editar': typeof AuthenticatedNotasIdEditarRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/canhotos': typeof AuthenticatedCanhotosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/perfil': typeof AuthenticatedPerfilRoute
   '/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/notas': typeof AuthenticatedNotasIndexRoute
   '/notas/$id/editar': typeof AuthenticatedNotasIdEditarRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/canhotos': typeof AuthenticatedCanhotosRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/_authenticated/notas/': typeof AuthenticatedNotasIndexRoute
   '/_authenticated/notas/$id/editar': typeof AuthenticatedNotasIdEditarRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/canhotos'
     | '/dashboard'
+    | '/perfil'
     | '/notas/nova'
     | '/notas/'
     | '/notas/$id/editar'
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/canhotos'
     | '/dashboard'
+    | '/perfil'
     | '/notas/nova'
     | '/notas'
     | '/notas/$id/editar'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/canhotos'
     | '/_authenticated/dashboard'
+    | '/_authenticated/perfil'
     | '/_authenticated/notas/nova'
     | '/_authenticated/notas/'
     | '/_authenticated/notas/$id/editar'
@@ -160,6 +172,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/perfil': {
+      id: '/_authenticated/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof AuthenticatedPerfilRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
@@ -209,6 +228,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCanhotosRoute: typeof AuthenticatedCanhotosRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedNotasNovaRoute: typeof AuthenticatedNotasNovaRoute
   AuthenticatedNotasIndexRoute: typeof AuthenticatedNotasIndexRoute
   AuthenticatedNotasIdEditarRoute: typeof AuthenticatedNotasIdEditarRoute
@@ -218,6 +238,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCanhotosRoute: AuthenticatedCanhotosRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedNotasNovaRoute: AuthenticatedNotasNovaRoute,
   AuthenticatedNotasIndexRoute: AuthenticatedNotasIndexRoute,
   AuthenticatedNotasIdEditarRoute: AuthenticatedNotasIdEditarRoute,
