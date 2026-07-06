@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      canhotos_retidos: {
+        Row: {
+          created_at: string
+          criado_por: string
+          data_retencao: string
+          devolucao_pendente: boolean
+          fornecedor: string
+          id: string
+          numero_nota: string | null
+          observacoes: string | null
+          pagamento_pendente: boolean
+          resolvido_em: string | null
+          status: string
+          updated_at: string
+          valor: number | null
+        }
+        Insert: {
+          created_at?: string
+          criado_por: string
+          data_retencao?: string
+          devolucao_pendente?: boolean
+          fornecedor: string
+          id?: string
+          numero_nota?: string | null
+          observacoes?: string | null
+          pagamento_pendente?: boolean
+          resolvido_em?: string | null
+          status?: string
+          updated_at?: string
+          valor?: number | null
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string
+          data_retencao?: string
+          devolucao_pendente?: boolean
+          fornecedor?: string
+          id?: string
+          numero_nota?: string | null
+          observacoes?: string | null
+          pagamento_pendente?: boolean
+          resolvido_em?: string | null
+          status?: string
+          updated_at?: string
+          valor?: number | null
+        }
+        Relationships: []
+      }
       configuracoes_lista: {
         Row: {
           created_at: string
