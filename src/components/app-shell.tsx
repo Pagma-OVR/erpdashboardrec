@@ -13,6 +13,8 @@ const NAV: NavItem[] = [
   { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
   { label: "Notas Fiscais", to: "/notas", icon: FileText },
   { label: "Nova Nota", to: "/notas/nova", icon: Plus },
+  { label: "Canhotos Retidos", to: "/canhotos", icon: Receipt },
+  { label: "Minha Conta", to: "/perfil", icon: UserCog },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
