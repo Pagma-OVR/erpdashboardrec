@@ -14,261 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
-      configuracoes_lista: {
-        Row: {
-          created_at: string
-          criado_por: string
-          id: string
-          tipo: string
-          valor: string
-        }
-        Insert: {
-          created_at?: string
-          criado_por: string
-          id?: string
-          tipo: string
-          valor: string
-        }
-        Update: {
-          created_at?: string
-          criado_por?: string
-          id?: string
-          tipo?: string
-          valor?: string
-        }
-        Relationships: []
-      }
-      fornecedores: {
-        Row: {
-          ativo: boolean
-          cnpj: string | null
-          contato: string | null
-          created_at: string
-          criado_por: string
-          email: string | null
-          id: string
-          nome: string
-          observacoes: string | null
-          telefone: string | null
-          updated_at: string
-        }
-        Insert: {
-          ativo?: boolean
-          cnpj?: string | null
-          contato?: string | null
-          created_at?: string
-          criado_por: string
-          email?: string | null
-          id?: string
-          nome: string
-          observacoes?: string | null
-          telefone?: string | null
-          updated_at?: string
-        }
-        Update: {
-          ativo?: boolean
-          cnpj?: string | null
-          contato?: string | null
-          created_at?: string
-          criado_por?: string
-          email?: string | null
-          id?: string
-          nome?: string
-          observacoes?: string | null
-          telefone?: string | null
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      nota_anexos: {
-        Row: {
-          created_at: string
-          criado_por: string
-          id: string
-          nome: string
-          nota_id: string
-          path: string
-          tamanho: number | null
-          tipo: string | null
-        }
-        Insert: {
-          created_at?: string
-          criado_por: string
-          id?: string
-          nome: string
-          nota_id: string
-          path: string
-          tamanho?: number | null
-          tipo?: string | null
-        }
-        Update: {
-          created_at?: string
-          criado_por?: string
-          id?: string
-          nome?: string
-          nota_id?: string
-          path?: string
-          tamanho?: number | null
-          tipo?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "nota_anexos_nota_id_fkey"
-            columns: ["nota_id"]
-            isOneToOne: false
-            referencedRelation: "notas_fiscais"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      nota_comentarios: {
-        Row: {
-          created_at: string
-          criado_por: string
-          id: string
-          nota_id: string
-          texto: string
-        }
-        Insert: {
-          created_at?: string
-          criado_por: string
-          id?: string
-          nota_id: string
-          texto: string
-        }
-        Update: {
-          created_at?: string
-          criado_por?: string
-          id?: string
-          nota_id?: string
-          texto?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "nota_comentarios_nota_id_fkey"
-            columns: ["nota_id"]
-            isOneToOne: false
-            referencedRelation: "notas_fiscais"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      nota_historico: {
-        Row: {
-          acao: string
-          campo: string | null
-          created_at: string
-          criado_por: string
-          id: string
-          nota_id: string
-          valor_anterior: string | null
-          valor_novo: string | null
-        }
-        Insert: {
-          acao: string
-          campo?: string | null
-          created_at?: string
-          criado_por: string
-          id?: string
-          nota_id: string
-          valor_anterior?: string | null
-          valor_novo?: string | null
-        }
-        Update: {
-          acao?: string
-          campo?: string | null
-          created_at?: string
-          criado_por?: string
-          id?: string
-          nota_id?: string
-          valor_anterior?: string | null
-          valor_novo?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "nota_historico_nota_id_fkey"
-            columns: ["nota_id"]
-            isOneToOne: false
-            referencedRelation: "notas_fiscais"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       notas_fiscais: {
         Row: {
           arquivo_url: string | null
-          categoria_devolucao: string | null
           criado_por: string
           data_cadastro: string
           data_emissao: string
-          empresa: string | null
-          filial: string | null
-          finalizada_em: string | null
           fornecedor: string
           id: string
           motivo_devolucao: string
           nome_arquivo: string | null
           numero_nota: string | null
           observacoes: string | null
-          pedido: string | null
-          prazo: string | null
-          prioridade: Database["public"]["Enums"]["nota_prioridade"]
-          responsavel: string | null
-          serie: string | null
-          status: Database["public"]["Enums"]["nota_status"]
-          transportadora: string | null
           updated_at: string
-          valor_nota: number | null
         }
         Insert: {
           arquivo_url?: string | null
-          categoria_devolucao?: string | null
           criado_por: string
           data_cadastro?: string
           data_emissao: string
-          empresa?: string | null
-          filial?: string | null
-          finalizada_em?: string | null
           fornecedor: string
           id?: string
           motivo_devolucao: string
           nome_arquivo?: string | null
           numero_nota?: string | null
           observacoes?: string | null
-          pedido?: string | null
-          prazo?: string | null
-          prioridade?: Database["public"]["Enums"]["nota_prioridade"]
-          responsavel?: string | null
-          serie?: string | null
-          status?: Database["public"]["Enums"]["nota_status"]
-          transportadora?: string | null
           updated_at?: string
-          valor_nota?: number | null
         }
         Update: {
           arquivo_url?: string | null
-          categoria_devolucao?: string | null
           criado_por?: string
           data_cadastro?: string
           data_emissao?: string
-          empresa?: string | null
-          filial?: string | null
-          finalizada_em?: string | null
           fornecedor?: string
           id?: string
           motivo_devolucao?: string
           nome_arquivo?: string | null
           numero_nota?: string | null
           observacoes?: string | null
-          pedido?: string | null
-          prazo?: string | null
-          prioridade?: Database["public"]["Enums"]["nota_prioridade"]
-          responsavel?: string | null
-          serie?: string | null
-          status?: Database["public"]["Enums"]["nota_status"]
-          transportadora?: string | null
           updated_at?: string
-          valor_nota?: number | null
         }
         Relationships: []
       }
@@ -280,15 +64,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      nota_prioridade: "baixa" | "media" | "alta" | "urgente"
-      nota_status:
-        | "cadastrada"
-        | "em_conferencia"
-        | "em_analise"
-        | "enviada_fornecedor"
-        | "aguardando_retorno"
-        | "finalizada"
-        | "cancelada"
+      [_ in never]: never
     }
     CompositeTypes: {
       [_ in never]: never
@@ -415,17 +191,6 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {
-      nota_prioridade: ["baixa", "media", "alta", "urgente"],
-      nota_status: [
-        "cadastrada",
-        "em_conferencia",
-        "em_analise",
-        "enviada_fornecedor",
-        "aguardando_retorno",
-        "finalizada",
-        "cancelada",
-      ],
-    },
+    Enums: {},
   },
 } as const
