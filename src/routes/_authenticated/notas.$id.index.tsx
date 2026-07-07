@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, Pencil, Trash2, FileText, ExternalLink } from "lucide-react";
+import { ArrowLeft, Download, Pencil, Trash2, FileText, ExternalLink, Receipt, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -47,6 +48,19 @@ function NotaView() {
       const { data, error } = await supabase.from("notas_fiscais").select("*").eq("id", id).maybeSingle();
       if (error) throw error;
       return data as Nota | null;
+    },
+  });
+
+  const { data: canhotos = [] } = useQuery({
+    queryKey: ["canhotos", "byNota", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("canhotos_retidos")
+        .select("id, numero_nota, data_retencao, devolucao_pendente, pagamento_pendente, valor, status, observacoes, resolvido_em")
+        .eq("nota_id", id)
+        .order("data_retencao", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
     },
   });
 
@@ -136,6 +150,62 @@ function NotaView() {
               <Field label="Arquivo" value={nota.nome_arquivo || "Sem arquivo"} />
               <Field label="Data de cadastro" value={formatDateTime(nota.data_cadastro)} />
             </dl>
+          </div>
+
+          <div className="rounded-xl border bg-card p-6 shadow-sm">
+            <div className="flex items-center gap-2 mb-4">
+              <Receipt className="h-4 w-4 text-primary" />
+              <h3 className="font-semibold text-sm">Canhotos vinculados</h3>
+              <span className="ml-auto text-xs text-muted-foreground">{canhotos.length}</span>
+            </div>
+            {canhotos.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                Nenhum canhoto vinculado a esta nota.
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {canhotos.map((c) => (
+                  <li key={c.id} className="rounded-lg border p-3 text-sm space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-xs text-muted-foreground">
+                        Retido em {formatDate(c.data_retencao)}
+                        {c.resolvido_em && ` • resolvido em ${formatDate(c.resolvido_em)}`}
+                      </div>
+                      {c.status === "pendente" ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600">
+                          <AlertCircle className="h-3 w-3" /> Pendente
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600">
+                          <CheckCircle2 className="h-3 w-3" /> Resolvido
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {c.devolucao_pendente && (
+                        <Badge variant="secondary" className="text-[10px]">Devolução pendente</Badge>
+                      )}
+                      {c.pagamento_pendente && (
+                        <Badge variant="secondary" className="text-[10px]">Pagamento pendente</Badge>
+                      )}
+                      {c.valor != null && (
+                        <Badge variant="outline" className="text-[10px]">
+                          {Number(c.valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                        </Badge>
+                      )}
+                    </div>
+                    {c.observacoes && (
+                      <p className="text-xs text-muted-foreground whitespace-pre-wrap">{c.observacoes}</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-4">
+              <Link to="/canhotos" className="text-xs text-primary hover:underline inline-flex items-center gap-1">
+                Gerenciar canhotos <ExternalLink className="h-3 w-3" />
+              </Link>
+            </div>
           </div>
         </div>
 

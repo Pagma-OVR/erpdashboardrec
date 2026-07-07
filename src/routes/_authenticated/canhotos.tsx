@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -12,10 +12,18 @@ import {
   AlertCircle,
   Pencil,
   X,
+  FileText,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -67,8 +75,16 @@ type Canhoto = {
   observacoes: string | null;
   status: "pendente" | "resolvido";
   resolvido_em: string | null;
+  nota_id: string | null;
   created_at: string;
   updated_at: string;
+};
+
+type NotaLite = {
+  id: string;
+  fornecedor: string;
+  numero_nota: string | null;
+  data_emissao: string;
 };
 
 type FormState = {
@@ -80,6 +96,7 @@ type FormState = {
   pagamento_pendente: boolean;
   valor: string;
   observacoes: string;
+  nota_id: string;
 };
 
 const emptyForm = (): FormState => ({
@@ -90,6 +107,7 @@ const emptyForm = (): FormState => ({
   pagamento_pendente: false,
   valor: "",
   observacoes: "",
+  nota_id: "",
 });
 
 function CanhotosPage() {
@@ -118,6 +136,35 @@ function CanhotosPage() {
       return (data ?? []) as Canhoto[];
     },
   });
+
+  const { data: notas = [] } = useQuery<NotaLite[]>({
+    queryKey: ["notas", "lite"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("notas_fiscais")
+        .select("id, fornecedor, numero_nota, data_emissao")
+        .order("data_emissao", { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      return (data ?? []) as NotaLite[];
+    },
+    staleTime: 60_000,
+  });
+
+  const notasById = useMemo(() => {
+    const m = new Map<string, NotaLite>();
+    for (const n of notas) m.set(n.id, n);
+    return m;
+  }, [notas]);
+
+  const notasParaVincular = useMemo(() => {
+    if (!form.fornecedor.trim()) return notas;
+    const key = normalizarFornecedor(form.fornecedor);
+    const mesmoFornecedor = notas.filter(
+      (n) => normalizarFornecedor(n.fornecedor) === key,
+    );
+    return mesmoFornecedor.length > 0 ? mesmoFornecedor : notas;
+  }, [notas, form.fornecedor]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -156,6 +203,7 @@ function CanhotosPage() {
       pagamento_pendente: c.pagamento_pendente,
       valor: c.valor != null ? String(c.valor) : "",
       observacoes: c.observacoes ?? "",
+      nota_id: c.nota_id ?? "",
     });
     setDialogOpen(true);
   };
@@ -192,6 +240,7 @@ function CanhotosPage() {
         pagamento_pendente: form.pagamento_pendente,
         valor: valorNum,
         observacoes: form.observacoes.trim() || null,
+        nota_id: form.nota_id || null,
       };
 
       if (form.id) {
@@ -314,6 +363,7 @@ function CanhotosPage() {
                 <tr className="text-left border-b text-muted-foreground text-xs uppercase">
                   <th className="py-2 px-3 font-medium">Fornecedor</th>
                   <th className="py-2 px-3 font-medium">Nº Nota</th>
+                  <th className="py-2 px-3 font-medium">Nota vinculada</th>
                   <th className="py-2 px-3 font-medium">Data</th>
                   <th className="py-2 px-3 font-medium">Pendências</th>
                   <th className="py-2 px-3 font-medium">Valor</th>
@@ -326,6 +376,20 @@ function CanhotosPage() {
                   <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30">
                     <td className="py-3 px-3 font-medium">{c.fornecedor}</td>
                     <td className="py-3 px-3 text-muted-foreground">{c.numero_nota ?? "—"}</td>
+                    <td className="py-3 px-3">
+                      {c.nota_id ? (
+                        <Link
+                          to="/notas/$id"
+                          params={{ id: c.nota_id }}
+                          className="inline-flex items-center gap-1 text-primary hover:underline text-xs"
+                        >
+                          <FileText className="h-3.5 w-3.5" />
+                          {notasById.get(c.nota_id)?.numero_nota ?? "abrir"}
+                        </Link>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </td>
                     <td className="py-3 px-3 text-muted-foreground">
                       {formatDate(c.data_retencao)}
                     </td>
@@ -457,6 +521,28 @@ function CanhotosPage() {
                   required
                 />
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="c-nota">Nota fiscal vinculada (opcional)</Label>
+              <Select
+                value={form.nota_id || "none"}
+                onValueChange={(v) => setForm({ ...form, nota_id: v === "none" ? "" : v })}
+              >
+                <SelectTrigger id="c-nota">
+                  <SelectValue placeholder="Sem vínculo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Sem vínculo</SelectItem>
+                  {notasParaVincular.map((n) => (
+                    <SelectItem key={n.id} value={n.id}>
+                      {(n.numero_nota ?? "s/nº")} — {n.fornecedor} ({formatDate(n.data_emissao)})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] text-muted-foreground">
+                Vincule a uma devolução/nota já cadastrada para consolidar pendências e histórico.
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="c-valor">Valor do processo (R$)</Label>
