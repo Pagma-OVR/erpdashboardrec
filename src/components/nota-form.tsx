@@ -414,6 +414,16 @@ export function NotaForm(props: Props) {
               </button>
             </div>
           )}
+
+          {file && !analyzing && (
+            <button
+              type="button"
+              onClick={reprocessarDocumento}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+            >
+              <Sparkles className="h-3.5 w-3.5" /> Reprocessar Documento
+            </button>
+          )}
         </div>
       </div>
 
