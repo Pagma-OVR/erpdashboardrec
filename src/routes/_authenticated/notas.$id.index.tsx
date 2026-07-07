@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, Pencil, Trash2, FileText, ExternalLink } from "lucide-react";
+import { ArrowLeft, Download, Pencil, Trash2, FileText, ExternalLink, Receipt, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
