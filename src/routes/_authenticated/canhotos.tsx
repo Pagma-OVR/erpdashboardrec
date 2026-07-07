@@ -363,6 +363,7 @@ function CanhotosPage() {
                 <tr className="text-left border-b text-muted-foreground text-xs uppercase">
                   <th className="py-2 px-3 font-medium">Fornecedor</th>
                   <th className="py-2 px-3 font-medium">Nº Nota</th>
+                  <th className="py-2 px-3 font-medium">Nota vinculada</th>
                   <th className="py-2 px-3 font-medium">Data</th>
                   <th className="py-2 px-3 font-medium">Pendências</th>
                   <th className="py-2 px-3 font-medium">Valor</th>
