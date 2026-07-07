@@ -14,13 +14,59 @@ export type Database = {
   }
   public: {
     Tables: {
+      auditoria: {
+        Row: {
+          acao: string
+          ator: string | null
+          created_at: string
+          dados_antes: Json | null
+          dados_depois: Json | null
+          empresa_id: string | null
+          entidade: string
+          entidade_id: string | null
+          id: string
+        }
+        Insert: {
+          acao: string
+          ator?: string | null
+          created_at?: string
+          dados_antes?: Json | null
+          dados_depois?: Json | null
+          empresa_id?: string | null
+          entidade: string
+          entidade_id?: string | null
+          id?: string
+        }
+        Update: {
+          acao?: string
+          ator?: string | null
+          created_at?: string
+          dados_antes?: Json | null
+          dados_depois?: Json | null
+          empresa_id?: string | null
+          entidade?: string
+          entidade_id?: string | null
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auditoria_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       canhotos_retidos: {
         Row: {
           created_at: string
           criado_por: string
           data_retencao: string
           devolucao_pendente: boolean
+          empresa_id: string | null
           fornecedor: string
+          fornecedor_id: string | null
           id: string
           nota_id: string | null
           numero_nota: string | null
@@ -36,7 +82,9 @@ export type Database = {
           criado_por: string
           data_retencao?: string
           devolucao_pendente?: boolean
+          empresa_id?: string | null
           fornecedor: string
+          fornecedor_id?: string | null
           id?: string
           nota_id?: string | null
           numero_nota?: string | null
@@ -52,7 +100,9 @@ export type Database = {
           criado_por?: string
           data_retencao?: string
           devolucao_pendente?: boolean
+          empresa_id?: string | null
           fornecedor?: string
+          fornecedor_id?: string | null
           id?: string
           nota_id?: string | null
           numero_nota?: string | null
@@ -64,6 +114,20 @@ export type Database = {
           valor?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "canhotos_retidos_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "canhotos_retidos_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "canhotos_retidos_nota_id_fkey"
             columns: ["nota_id"]
@@ -97,6 +161,36 @@ export type Database = {
         }
         Relationships: []
       }
+      empresas: {
+        Row: {
+          ativo: boolean
+          cnpj: string | null
+          created_at: string
+          criado_por: string
+          id: string
+          nome: string
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          cnpj?: string | null
+          created_at?: string
+          criado_por: string
+          id?: string
+          nome: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          cnpj?: string | null
+          created_at?: string
+          criado_por?: string
+          id?: string
+          nome?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       fornecedores: {
         Row: {
           ativo: boolean
@@ -105,6 +199,7 @@ export type Database = {
           created_at: string
           criado_por: string
           email: string | null
+          empresa_id: string | null
           id: string
           nome: string
           observacoes: string | null
@@ -118,6 +213,7 @@ export type Database = {
           created_at?: string
           criado_por: string
           email?: string | null
+          empresa_id?: string | null
           id?: string
           nome: string
           observacoes?: string | null
@@ -131,13 +227,22 @@ export type Database = {
           created_at?: string
           criado_por?: string
           email?: string | null
+          empresa_id?: string | null
           id?: string
           nome?: string
           observacoes?: string | null
           telefone?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "fornecedores_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       nota_anexos: {
         Row: {
@@ -261,9 +366,11 @@ export type Database = {
           data_cadastro: string
           data_emissao: string
           empresa: string | null
+          empresa_id: string | null
           filial: string | null
           finalizada_em: string | null
           fornecedor: string
+          fornecedor_id: string | null
           id: string
           motivo_devolucao: string
           nome_arquivo: string | null
@@ -286,9 +393,11 @@ export type Database = {
           data_cadastro?: string
           data_emissao: string
           empresa?: string | null
+          empresa_id?: string | null
           filial?: string | null
           finalizada_em?: string | null
           fornecedor: string
+          fornecedor_id?: string | null
           id?: string
           motivo_devolucao: string
           nome_arquivo?: string | null
@@ -311,9 +420,11 @@ export type Database = {
           data_cadastro?: string
           data_emissao?: string
           empresa?: string | null
+          empresa_id?: string | null
           filial?: string | null
           finalizada_em?: string | null
           fornecedor?: string
+          fornecedor_id?: string | null
           id?: string
           motivo_devolucao?: string
           nome_arquivo?: string | null
@@ -329,16 +440,188 @@ export type Database = {
           updated_at?: string
           valor_nota?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "notas_fiscais_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notas_fiscais_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pagamentos: {
+        Row: {
+          canhoto_id: string | null
+          comprovante_path: string | null
+          created_at: string
+          criado_por: string
+          descricao: string | null
+          empresa_id: string | null
+          fornecedor_id: string | null
+          id: string
+          metodo: string | null
+          nota_id: string | null
+          pago_em: string | null
+          status: Database["public"]["Enums"]["pagamento_status"]
+          updated_at: string
+          valor: number
+          vencimento: string | null
+        }
+        Insert: {
+          canhoto_id?: string | null
+          comprovante_path?: string | null
+          created_at?: string
+          criado_por: string
+          descricao?: string | null
+          empresa_id?: string | null
+          fornecedor_id?: string | null
+          id?: string
+          metodo?: string | null
+          nota_id?: string | null
+          pago_em?: string | null
+          status?: Database["public"]["Enums"]["pagamento_status"]
+          updated_at?: string
+          valor?: number
+          vencimento?: string | null
+        }
+        Update: {
+          canhoto_id?: string | null
+          comprovante_path?: string | null
+          created_at?: string
+          criado_por?: string
+          descricao?: string | null
+          empresa_id?: string | null
+          fornecedor_id?: string | null
+          id?: string
+          metodo?: string | null
+          nota_id?: string | null
+          pago_em?: string | null
+          status?: Database["public"]["Enums"]["pagamento_status"]
+          updated_at?: string
+          valor?: number
+          vencimento?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pagamentos_canhoto_id_fkey"
+            columns: ["canhoto_id"]
+            isOneToOne: false
+            referencedRelation: "canhotos_retidos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagamentos_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagamentos_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagamentos_nota_id_fkey"
+            columns: ["nota_id"]
+            isOneToOne: false
+            referencedRelation: "notas_fiscais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          empresa_padrao_id: string | null
+          id: string
+          nome: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          empresa_padrao_id?: string | null
+          id: string
+          nome?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          empresa_padrao_id?: string | null
+          id?: string
+          nome?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_empresa_padrao_id_fkey"
+            columns: ["empresa_padrao_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          empresa_id: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          empresa_id?: string | null
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          empresa_id?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
+      app_role: "admin" | "gestor" | "operador"
       nota_prioridade: "baixa" | "media" | "alta" | "urgente"
       nota_status:
         | "cadastrada"
@@ -348,6 +631,7 @@ export type Database = {
         | "aguardando_retorno"
         | "finalizada"
         | "cancelada"
+      pagamento_status: "pendente" | "pago" | "cancelado"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -475,6 +759,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["admin", "gestor", "operador"],
       nota_prioridade: ["baixa", "media", "alta", "urgente"],
       nota_status: [
         "cadastrada",
@@ -485,6 +770,7 @@ export const Constants = {
         "finalizada",
         "cancelada",
       ],
+      pagamento_status: ["pendente", "pago", "cancelado"],
     },
   },
 } as const
