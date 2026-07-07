@@ -222,16 +222,27 @@ export function NotaForm(props: Props) {
     }
   };
 
+  const aiClass = "border-primary/60 bg-primary/5 focus-visible:ring-primary/40";
+
   return (
     <form onSubmit={onSubmit} className="rounded-xl border bg-card p-5 sm:p-7 shadow-sm space-y-5">
+      {aiFilled.size > 0 && (
+        <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm text-primary">
+          <Sparkles className="h-4 w-4 shrink-0" />
+          <span>Campos preenchidos automaticamente. Revise antes de salvar.</span>
+        </div>
+      )}
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2 space-y-2">
-          <Label htmlFor="fornecedor">Fornecedor <span className="text-destructive">*</span></Label>
+          <Label htmlFor="fornecedor" className="flex items-center gap-1.5">
+            Fornecedor <span className="text-destructive">*</span>
+            {aiFilled.has("fornecedor") && <Sparkles className="h-3.5 w-3.5 text-primary" aria-label="Preenchido pela IA" />}
+          </Label>
           <Input
             id="fornecedor"
             list="fornecedores-list"
             value={fornecedor}
-            onChange={(e) => setFornecedor(e.target.value)}
+            onChange={(e) => { setFornecedor(e.target.value); clearAi("fornecedor"); }}
             onBlur={() => {
               const match = fornecedores.find(
                 (f) => normalizarFornecedor(f) === normalizarFornecedor(fornecedor),
@@ -242,6 +253,7 @@ export function NotaForm(props: Props) {
             required
             maxLength={200}
             autoComplete="off"
+            className={aiFilled.has("fornecedor") ? aiClass : undefined}
           />
           <datalist id="fornecedores-list">
             {fornecedores.map((f) => (
@@ -255,14 +267,35 @@ export function NotaForm(props: Props) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="numero">Número da nota</Label>
-          <Input id="numero" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Ex: 000123456" maxLength={50} />
+          <Label htmlFor="numero" className="flex items-center gap-1.5">
+            Número da nota
+            {aiFilled.has("numero") && <Sparkles className="h-3.5 w-3.5 text-primary" aria-label="Preenchido pela IA" />}
+          </Label>
+          <Input
+            id="numero"
+            value={numero}
+            onChange={(e) => { setNumero(e.target.value); clearAi("numero"); }}
+            placeholder="Ex: 000123456"
+            maxLength={50}
+            className={aiFilled.has("numero") ? aiClass : undefined}
+          />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="emissao">Data de emissão <span className="text-destructive">*</span></Label>
-          <Input id="emissao" type="date" value={dataEmissao} onChange={(e) => setDataEmissao(e.target.value)} required />
+          <Label htmlFor="emissao" className="flex items-center gap-1.5">
+            Data de emissão <span className="text-destructive">*</span>
+            {aiFilled.has("dataEmissao") && <Sparkles className="h-3.5 w-3.5 text-primary" aria-label="Preenchido pela IA" />}
+          </Label>
+          <Input
+            id="emissao"
+            type="date"
+            value={dataEmissao}
+            onChange={(e) => { setDataEmissao(e.target.value); clearAi("dataEmissao"); }}
+            required
+            className={aiFilled.has("dataEmissao") ? aiClass : undefined}
+          />
         </div>
+
 
         <div className="sm:col-span-2 space-y-2">
           <Label htmlFor="motivo">Motivo da devolução <span className="text-destructive">*</span></Label>
