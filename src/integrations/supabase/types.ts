@@ -22,6 +22,7 @@ export type Database = {
           devolucao_pendente: boolean
           fornecedor: string
           id: string
+          nota_id: string | null
           numero_nota: string | null
           observacoes: string | null
           pagamento_pendente: boolean
@@ -37,6 +38,7 @@ export type Database = {
           devolucao_pendente?: boolean
           fornecedor: string
           id?: string
+          nota_id?: string | null
           numero_nota?: string | null
           observacoes?: string | null
           pagamento_pendente?: boolean
@@ -52,6 +54,7 @@ export type Database = {
           devolucao_pendente?: boolean
           fornecedor?: string
           id?: string
+          nota_id?: string | null
           numero_nota?: string | null
           observacoes?: string | null
           pagamento_pendente?: boolean
@@ -60,7 +63,15 @@ export type Database = {
           updated_at?: string
           valor?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "canhotos_retidos_nota_id_fkey"
+            columns: ["nota_id"]
+            isOneToOne: false
+            referencedRelation: "notas_fiscais"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       configuracoes_lista: {
         Row: {
