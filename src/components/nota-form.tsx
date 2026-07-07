@@ -80,6 +80,49 @@ export function NotaForm(props: Props) {
     setAnalyzing(false);
   };
 
+  /**
+   * Aplica um valor extraído pela IA a um campo do formulário, respeitando a origem:
+   * - vazio → preenche e marca como IA
+   * - já preenchido pela IA → atualiza silenciosamente e mantém marca
+   * - alterado manualmente e diferente → pede confirmação
+   * - já igual ao valor extraído → apenas reafirma marca
+   */
+  const aplicarSugestao = (
+    field: string,
+    labelCampo: string,
+    atual: string,
+    novo: string,
+    setValue: (v: string) => void,
+  ): boolean => {
+    const atualN = atual.trim();
+    const novoN = novo.trim();
+    if (!novoN) return false;
+    if (atualN === novoN) {
+      markAi(field);
+      return false;
+    }
+    if (!atualN) {
+      setValue(novo);
+      markAi(field);
+      return true;
+    }
+    if (aiFilled.has(field)) {
+      setValue(novo);
+      markAi(field);
+      return true;
+    }
+    // Alterado manualmente — confirmar
+    const ok = window.confirm(
+      `Este campo (${labelCampo}) foi alterado manualmente.\n\nAtual: ${atual}\nNova leitura: ${novo}\n\nDeseja substituí-lo pelo valor encontrado na nova leitura?`,
+    );
+    if (ok) {
+      setValue(novo);
+      markAi(field);
+      return true;
+    }
+    return false;
+  };
+
   const analisarArquivo = async (f: File) => {
     analyzeCtrlRef.current?.abort();
     const ctrl = new AbortController();
@@ -88,31 +131,37 @@ export function NotaForm(props: Props) {
     try {
       const dados = await analisarNotaFiscal(f, { signal: ctrl.signal });
       if (ctrl.signal.aborted) return;
-      let preenchidos = 0;
-      if (dados.fornecedor && !fornecedor.trim()) {
+      let atualizados = 0;
+
+      if (dados.fornecedor) {
         const match = fornecedores.find(
-          (f) => normalizarFornecedor(f) === normalizarFornecedor(dados.fornecedor!),
+          (fn) => normalizarFornecedor(fn) === normalizarFornecedor(dados.fornecedor!),
         );
-        setFornecedor(match ?? dados.fornecedor);
-        markAi("fornecedor");
-        preenchidos++;
+        const proposto = match ?? dados.fornecedor;
+        if (aplicarSugestao("fornecedor", "Fornecedor", fornecedor, proposto, setFornecedor)) {
+          atualizados++;
+        }
       }
-      if (dados.numero_nota && !numero.trim()) {
-        setNumero(dados.numero_nota);
-        markAi("numero");
-        preenchidos++;
+      if (dados.numero_nota) {
+        if (aplicarSugestao("numero", "Número da nota", numero, dados.numero_nota, setNumero)) {
+          atualizados++;
+        }
       }
-      if (dados.data_emissao && !dataEmissao) {
-        setDataEmissao(dados.data_emissao);
-        markAi("dataEmissao");
-        preenchidos++;
+      if (dados.data_emissao) {
+        if (aplicarSugestao("dataEmissao", "Data de emissão", dataEmissao, dados.data_emissao, setDataEmissao)) {
+          atualizados++;
+        }
       }
-      if (preenchidos === 0) {
+
+      const semDados = !dados.fornecedor && !dados.numero_nota && !dados.data_emissao;
+      if (semDados) {
         toast.info(
           "Não foi possível identificar automaticamente os dados desta nota. Você pode preencher os campos manualmente.",
         );
+      } else if (atualizados === 0) {
+        toast.info("Nova leitura concluída. Nenhum campo precisou ser atualizado.");
       } else {
-        toast.success(`${preenchidos} campo(s) preenchido(s) pela IA. Revise antes de salvar.`);
+        toast.success(`${atualizados} campo(s) atualizado(s) pela IA. Revise antes de salvar.`);
       }
     } catch (err) {
       if ((err as Error)?.name === "AbortError") return;
@@ -125,6 +174,12 @@ export function NotaForm(props: Props) {
       setAnalyzing(false);
     }
   };
+
+  const reprocessarDocumento = () => {
+    if (!file || analyzing) return;
+    void analisarArquivo(file);
+  };
+
 
   const pickFile = (f: File | null) => {
     if (!f) return;
