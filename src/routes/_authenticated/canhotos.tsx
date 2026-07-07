@@ -240,6 +240,7 @@ function CanhotosPage() {
         pagamento_pendente: form.pagamento_pendente,
         valor: valorNum,
         observacoes: form.observacoes.trim() || null,
+        nota_id: form.nota_id || null,
       };
 
       if (form.id) {
