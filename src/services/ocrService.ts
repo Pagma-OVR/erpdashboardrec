@@ -29,8 +29,10 @@ export async function analisarNotaFiscal(
 
   if (options?.signal?.aborted) throw new DOMException("Aborted", "AbortError");
 
-  return await extrairDadosNota({
+  const result = await extrairDadosNota({
     data: { fileBase64, mimeType, fileName: file.name },
-    signal: options?.signal,
   });
+
+  if (options?.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  return result;
 }
