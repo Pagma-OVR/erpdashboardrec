@@ -38,16 +38,16 @@ export const extrairDadosNota = createServerFn({ method: "POST" })
     const model = gateway("google/gemini-2.5-flash");
 
     const isPdf = data.mimeType === "application/pdf";
-    const dataUrl = `data:${data.mimeType};base64,${data.fileBase64}`;
-
     const contentPart = isPdf
       ? {
           type: "file" as const,
-          file: { filename: data.fileName, file_data: dataUrl },
+          data: data.fileBase64,
+          mediaType: data.mimeType,
+          filename: data.fileName,
         }
       : {
-          type: "image_url" as const,
-          image_url: { url: dataUrl },
+          type: "image" as const,
+          image: `data:${data.mimeType};base64,${data.fileBase64}`,
         };
 
     try {
@@ -62,14 +62,13 @@ export const extrairDadosNota = createServerFn({ method: "POST" })
                 type: "text",
                 text: "Extraia fornecedor, número da nota e data de emissão desta nota fiscal. Retorne null para qualquer campo que não estiver claramente legível.",
               },
-              // AI SDK message file/image parts have their own types; the OpenAI-compatible
-              // provider forwards these blocks to the gateway as-is.
-              contentPart as never,
+              contentPart,
             ],
           },
         ],
         output: Output.object({ schema: ExtractionSchema }),
       });
+
       return {
         fornecedor: normalize(output.fornecedor),
         numero_nota: normalize(output.numero_nota),
