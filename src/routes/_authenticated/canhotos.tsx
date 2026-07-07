@@ -523,6 +523,28 @@ function CanhotosPage() {
               </div>
             </div>
             <div className="space-y-2">
+              <Label htmlFor="c-nota">Nota fiscal vinculada (opcional)</Label>
+              <Select
+                value={form.nota_id || "none"}
+                onValueChange={(v) => setForm({ ...form, nota_id: v === "none" ? "" : v })}
+              >
+                <SelectTrigger id="c-nota">
+                  <SelectValue placeholder="Sem vínculo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Sem vínculo</SelectItem>
+                  {notasParaVincular.map((n) => (
+                    <SelectItem key={n.id} value={n.id}>
+                      {(n.numero_nota ?? "s/nº")} — {n.fornecedor} ({formatDate(n.data_emissao)})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] text-muted-foreground">
+                Vincule a uma devolução/nota já cadastrada para consolidar pendências e histórico.
+              </p>
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="c-valor">Valor do processo (R$)</Label>
               <Input
                 id="c-valor"
