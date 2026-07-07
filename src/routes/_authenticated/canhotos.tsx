@@ -75,6 +75,17 @@ type Canhoto = {
   observacoes: string | null;
   status: "pendente" | "resolvido";
   resolvido_em: string | null;
+  nota_id: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+type NotaLite = {
+  id: string;
+  fornecedor: string;
+  numero_nota: string | null;
+  data_emissao: string;
+};
   created_at: string;
   updated_at: string;
 };
