@@ -18,14 +18,31 @@ const ExtractionSchema = z.object({
 
 export type NotaExtraida = z.infer<typeof ExtractionSchema>;
 
-const SYSTEM_PROMPT = `Você analisa notas fiscais brasileiras (imagem ou PDF) e extrai apenas o que estiver claramente legível.
-Campos:
-- fornecedor: razão social ou nome do emitente/remetente da nota (quem emitiu).
-- numero_nota: número da nota fiscal (apenas dígitos, sem série).
-- data_emissao: data de emissão no formato ISO YYYY-MM-DD.
-Regras:
-- Nunca invente informações. Se um campo não for legível ou você tiver dúvida, retorne null.
-- Não inclua CNPJ, endereço ou outros textos no campo fornecedor.`;
+const SYSTEM_PROMPT = `Você analisa DANFEs (Documento Auxiliar da Nota Fiscal Eletrônica) brasileiras — imagem ou PDF — para um sistema de controle de DEVOLUÇÕES. Extraia apenas informações claramente legíveis.
+
+CAMPO fornecedor — REGRA CRÍTICA:
+Neste sistema, o "fornecedor" é SEMPRE o DESTINATÁRIO da DANFE (a empresa para quem a nota foi emitida), NUNCA o emitente.
+
+Passos obrigatórios para obter o fornecedor:
+1. Localize na DANFE o bloco intitulado "DESTINATÁRIO / REMETENTE" (aceite variações equivalentes: "DESTINATÁRIO-REMETENTE", "DESTINATÁRIO", "REMETENTE", "DADOS DO DESTINATÁRIO").
+2. Dentro desse bloco, leia EXCLUSIVAMENTE o campo rotulado "NOME / RAZÃO SOCIAL" (ou "Nome/Razão Social").
+3. Use exatamente esse valor como fornecedor.
+
+NUNCA use como fornecedor:
+- Nome no cabeçalho/topo da DANFE
+- Nome do emitente (bloco "IDENTIFICAÇÃO DO EMITENTE")
+- Logotipos, nomes de supermercados, nomes destacados no topo
+- CNPJ, endereço, inscrição estadual, ou qualquer texto que não seja a razão social do destinatário
+
+Se você NÃO encontrar o bloco DESTINATÁRIO/REMETENTE com confiança, ou não conseguir isolar o campo "NOME / RAZÃO SOCIAL" dentro dele, retorne fornecedor = null. É preferível deixar em branco a preencher com o nome errado. Nunca use outro nome só para completar.
+
+Outros campos:
+- numero_nota: campo "Nº" ou "NÚMERO" da DANFE (apenas dígitos, sem a série).
+- data_emissao: campo "DATA DE EMISSÃO" no formato ISO YYYY-MM-DD.
+
+Regras gerais:
+- Nunca invente. Em caso de dúvida, retorne null.
+- Não inclua CNPJ, endereço ou rótulos no campo fornecedor — apenas a razão social/nome.`;
 
 export const extrairDadosNota = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
