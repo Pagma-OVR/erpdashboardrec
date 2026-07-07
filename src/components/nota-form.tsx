@@ -344,6 +344,21 @@ export function NotaForm(props: Props) {
               <Loader2 className="h-4 w-4 animate-spin" /> Enviando arquivo…
             </div>
           )}
+
+          {analyzing && (
+            <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm text-primary">
+              <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+              <Sparkles className="h-4 w-4 shrink-0" />
+              <span className="flex-1">Lendo nota fiscal…</span>
+              <button
+                type="button"
+                onClick={cancelAnalysis}
+                className="inline-flex items-center gap-1 text-xs text-primary/80 hover:text-primary"
+              >
+                <XCircle className="h-3.5 w-3.5" /> Cancelar
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
