@@ -45,6 +45,9 @@ export function NotaForm(props: Props) {
   const [removeExisting, setRemoveExisting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [aiFilled, setAiFilled] = useState<Set<string>>(new Set());
+  const analyzeCtrlRef = useRef<AbortController | null>(null);
 
   
   const { data: fornecedores = [] } = useQuery({
@@ -55,6 +58,74 @@ export function NotaForm(props: Props) {
 
   const existingFileName = props.initial?.nome_arquivo;
 
+  const markAi = (field: string) => {
+    setAiFilled((prev) => {
+      const n = new Set(prev);
+      n.add(field);
+      return n;
+    });
+  };
+  const clearAi = (field: string) => {
+    setAiFilled((prev) => {
+      if (!prev.has(field)) return prev;
+      const n = new Set(prev);
+      n.delete(field);
+      return n;
+    });
+  };
+
+  const cancelAnalysis = () => {
+    analyzeCtrlRef.current?.abort();
+    analyzeCtrlRef.current = null;
+    setAnalyzing(false);
+  };
+
+  const analisarArquivo = async (f: File) => {
+    analyzeCtrlRef.current?.abort();
+    const ctrl = new AbortController();
+    analyzeCtrlRef.current = ctrl;
+    setAnalyzing(true);
+    try {
+      const dados = await analisarNotaFiscal(f, { signal: ctrl.signal });
+      if (ctrl.signal.aborted) return;
+      let preenchidos = 0;
+      if (dados.fornecedor && !fornecedor.trim()) {
+        const match = fornecedores.find(
+          (f) => normalizarFornecedor(f) === normalizarFornecedor(dados.fornecedor!),
+        );
+        setFornecedor(match ?? dados.fornecedor);
+        markAi("fornecedor");
+        preenchidos++;
+      }
+      if (dados.numero_nota && !numero.trim()) {
+        setNumero(dados.numero_nota);
+        markAi("numero");
+        preenchidos++;
+      }
+      if (dados.data_emissao && !dataEmissao) {
+        setDataEmissao(dados.data_emissao);
+        markAi("dataEmissao");
+        preenchidos++;
+      }
+      if (preenchidos === 0) {
+        toast.info(
+          "Não foi possível identificar automaticamente os dados desta nota. Você pode preencher os campos manualmente.",
+        );
+      } else {
+        toast.success(`${preenchidos} campo(s) preenchido(s) pela IA. Revise antes de salvar.`);
+      }
+    } catch (err) {
+      if ((err as Error)?.name === "AbortError") return;
+      console.error(err);
+      toast.info(
+        "Não foi possível identificar automaticamente os dados desta nota. Você pode preencher os campos manualmente.",
+      );
+    } finally {
+      if (analyzeCtrlRef.current === ctrl) analyzeCtrlRef.current = null;
+      setAnalyzing(false);
+    }
+  };
+
   const pickFile = (f: File | null) => {
     if (!f) return;
     const err = validateFile(f);
@@ -64,7 +135,9 @@ export function NotaForm(props: Props) {
     }
     setFile(f);
     setRemoveExisting(false);
+    void analisarArquivo(f);
   };
+
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
