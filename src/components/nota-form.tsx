@@ -2,7 +2,9 @@ import { useRef, useState } from "react";
 import { z } from "zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2, Upload, X, FileText, Image as ImageIcon } from "lucide-react";
+import { Loader2, Upload, X, FileText, Image as ImageIcon, Sparkles, XCircle } from "lucide-react";
+
+import { analisarNotaFiscal } from "@/services/ocrService";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
