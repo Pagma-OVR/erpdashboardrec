@@ -137,6 +137,35 @@ function CanhotosPage() {
     },
   });
 
+  const { data: notas = [] } = useQuery<NotaLite[]>({
+    queryKey: ["notas", "lite"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("notas_fiscais")
+        .select("id, fornecedor, numero_nota, data_emissao")
+        .order("data_emissao", { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      return (data ?? []) as NotaLite[];
+    },
+    staleTime: 60_000,
+  });
+
+  const notasById = useMemo(() => {
+    const m = new Map<string, NotaLite>();
+    for (const n of notas) m.set(n.id, n);
+    return m;
+  }, [notas]);
+
+  const notasParaVincular = useMemo(() => {
+    if (!form.fornecedor.trim()) return notas;
+    const key = normalizarFornecedor(form.fornecedor);
+    const mesmoFornecedor = notas.filter(
+      (n) => normalizarFornecedor(n.fornecedor) === key,
+    );
+    return mesmoFornecedor.length > 0 ? mesmoFornecedor : notas;
+  }, [notas, form.fornecedor]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return canhotos.filter((c) => {
