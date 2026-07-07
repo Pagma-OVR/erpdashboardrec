@@ -2,7 +2,9 @@ import { useRef, useState } from "react";
 import { z } from "zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2, Upload, X, FileText, Image as ImageIcon } from "lucide-react";
+import { Loader2, Upload, X, FileText, Image as ImageIcon, Sparkles, XCircle } from "lucide-react";
+
+import { analisarNotaFiscal } from "@/services/ocrService";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +45,9 @@ export function NotaForm(props: Props) {
   const [removeExisting, setRemoveExisting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [aiFilled, setAiFilled] = useState<Set<string>>(new Set());
+  const analyzeCtrlRef = useRef<AbortController | null>(null);
 
   
   const { data: fornecedores = [] } = useQuery({
@@ -53,6 +58,74 @@ export function NotaForm(props: Props) {
 
   const existingFileName = props.initial?.nome_arquivo;
 
+  const markAi = (field: string) => {
+    setAiFilled((prev) => {
+      const n = new Set(prev);
+      n.add(field);
+      return n;
+    });
+  };
+  const clearAi = (field: string) => {
+    setAiFilled((prev) => {
+      if (!prev.has(field)) return prev;
+      const n = new Set(prev);
+      n.delete(field);
+      return n;
+    });
+  };
+
+  const cancelAnalysis = () => {
+    analyzeCtrlRef.current?.abort();
+    analyzeCtrlRef.current = null;
+    setAnalyzing(false);
+  };
+
+  const analisarArquivo = async (f: File) => {
+    analyzeCtrlRef.current?.abort();
+    const ctrl = new AbortController();
+    analyzeCtrlRef.current = ctrl;
+    setAnalyzing(true);
+    try {
+      const dados = await analisarNotaFiscal(f, { signal: ctrl.signal });
+      if (ctrl.signal.aborted) return;
+      let preenchidos = 0;
+      if (dados.fornecedor && !fornecedor.trim()) {
+        const match = fornecedores.find(
+          (f) => normalizarFornecedor(f) === normalizarFornecedor(dados.fornecedor!),
+        );
+        setFornecedor(match ?? dados.fornecedor);
+        markAi("fornecedor");
+        preenchidos++;
+      }
+      if (dados.numero_nota && !numero.trim()) {
+        setNumero(dados.numero_nota);
+        markAi("numero");
+        preenchidos++;
+      }
+      if (dados.data_emissao && !dataEmissao) {
+        setDataEmissao(dados.data_emissao);
+        markAi("dataEmissao");
+        preenchidos++;
+      }
+      if (preenchidos === 0) {
+        toast.info(
+          "Não foi possível identificar automaticamente os dados desta nota. Você pode preencher os campos manualmente.",
+        );
+      } else {
+        toast.success(`${preenchidos} campo(s) preenchido(s) pela IA. Revise antes de salvar.`);
+      }
+    } catch (err) {
+      if ((err as Error)?.name === "AbortError") return;
+      console.error(err);
+      toast.info(
+        "Não foi possível identificar automaticamente os dados desta nota. Você pode preencher os campos manualmente.",
+      );
+    } finally {
+      if (analyzeCtrlRef.current === ctrl) analyzeCtrlRef.current = null;
+      setAnalyzing(false);
+    }
+  };
+
   const pickFile = (f: File | null) => {
     if (!f) return;
     const err = validateFile(f);
@@ -62,7 +135,9 @@ export function NotaForm(props: Props) {
     }
     setFile(f);
     setRemoveExisting(false);
+    void analisarArquivo(f);
   };
+
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,16 +222,27 @@ export function NotaForm(props: Props) {
     }
   };
 
+  const aiClass = "border-primary/60 bg-primary/5 focus-visible:ring-primary/40";
+
   return (
     <form onSubmit={onSubmit} className="rounded-xl border bg-card p-5 sm:p-7 shadow-sm space-y-5">
+      {aiFilled.size > 0 && (
+        <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm text-primary">
+          <Sparkles className="h-4 w-4 shrink-0" />
+          <span>Campos preenchidos automaticamente. Revise antes de salvar.</span>
+        </div>
+      )}
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2 space-y-2">
-          <Label htmlFor="fornecedor">Fornecedor <span className="text-destructive">*</span></Label>
+          <Label htmlFor="fornecedor" className="flex items-center gap-1.5">
+            Fornecedor <span className="text-destructive">*</span>
+            {aiFilled.has("fornecedor") && <Sparkles className="h-3.5 w-3.5 text-primary" aria-label="Preenchido pela IA" />}
+          </Label>
           <Input
             id="fornecedor"
             list="fornecedores-list"
             value={fornecedor}
-            onChange={(e) => setFornecedor(e.target.value)}
+            onChange={(e) => { setFornecedor(e.target.value); clearAi("fornecedor"); }}
             onBlur={() => {
               const match = fornecedores.find(
                 (f) => normalizarFornecedor(f) === normalizarFornecedor(fornecedor),
@@ -167,6 +253,7 @@ export function NotaForm(props: Props) {
             required
             maxLength={200}
             autoComplete="off"
+            className={aiFilled.has("fornecedor") ? aiClass : undefined}
           />
           <datalist id="fornecedores-list">
             {fornecedores.map((f) => (
@@ -180,14 +267,35 @@ export function NotaForm(props: Props) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="numero">Número da nota</Label>
-          <Input id="numero" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Ex: 000123456" maxLength={50} />
+          <Label htmlFor="numero" className="flex items-center gap-1.5">
+            Número da nota
+            {aiFilled.has("numero") && <Sparkles className="h-3.5 w-3.5 text-primary" aria-label="Preenchido pela IA" />}
+          </Label>
+          <Input
+            id="numero"
+            value={numero}
+            onChange={(e) => { setNumero(e.target.value); clearAi("numero"); }}
+            placeholder="Ex: 000123456"
+            maxLength={50}
+            className={aiFilled.has("numero") ? aiClass : undefined}
+          />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="emissao">Data de emissão <span className="text-destructive">*</span></Label>
-          <Input id="emissao" type="date" value={dataEmissao} onChange={(e) => setDataEmissao(e.target.value)} required />
+          <Label htmlFor="emissao" className="flex items-center gap-1.5">
+            Data de emissão <span className="text-destructive">*</span>
+            {aiFilled.has("dataEmissao") && <Sparkles className="h-3.5 w-3.5 text-primary" aria-label="Preenchido pela IA" />}
+          </Label>
+          <Input
+            id="emissao"
+            type="date"
+            value={dataEmissao}
+            onChange={(e) => { setDataEmissao(e.target.value); clearAi("dataEmissao"); }}
+            required
+            className={aiFilled.has("dataEmissao") ? aiClass : undefined}
+          />
         </div>
+
 
         <div className="sm:col-span-2 space-y-2">
           <Label htmlFor="motivo">Motivo da devolução <span className="text-destructive">*</span></Label>
@@ -234,6 +342,21 @@ export function NotaForm(props: Props) {
           {uploading && (
             <div className="flex items-center gap-2 text-sm text-primary">
               <Loader2 className="h-4 w-4 animate-spin" /> Enviando arquivo…
+            </div>
+          )}
+
+          {analyzing && (
+            <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm text-primary">
+              <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+              <Sparkles className="h-4 w-4 shrink-0" />
+              <span className="flex-1">Lendo nota fiscal…</span>
+              <button
+                type="button"
+                onClick={cancelAnalysis}
+                className="inline-flex items-center gap-1 text-xs text-primary/80 hover:text-primary"
+              >
+                <XCircle className="h-3.5 w-3.5" /> Cancelar
+              </button>
             </div>
           )}
         </div>
