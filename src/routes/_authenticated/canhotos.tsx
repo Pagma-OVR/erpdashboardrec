@@ -376,6 +376,20 @@ function CanhotosPage() {
                   <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30">
                     <td className="py-3 px-3 font-medium">{c.fornecedor}</td>
                     <td className="py-3 px-3 text-muted-foreground">{c.numero_nota ?? "—"}</td>
+                    <td className="py-3 px-3">
+                      {c.nota_id ? (
+                        <Link
+                          to="/notas/$id"
+                          params={{ id: c.nota_id }}
+                          className="inline-flex items-center gap-1 text-primary hover:underline text-xs"
+                        >
+                          <FileText className="h-3.5 w-3.5" />
+                          {notasById.get(c.nota_id)?.numero_nota ?? "abrir"}
+                        </Link>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </td>
                     <td className="py-3 px-3 text-muted-foreground">
                       {formatDate(c.data_retencao)}
                     </td>
