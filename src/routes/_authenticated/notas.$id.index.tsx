@@ -51,6 +51,19 @@ function NotaView() {
     },
   });
 
+  const { data: canhotos = [] } = useQuery({
+    queryKey: ["canhotos", "byNota", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("canhotos_retidos")
+        .select("id, numero_nota, data_retencao, devolucao_pendente, pagamento_pendente, valor, status, observacoes, resolvido_em")
+        .eq("nota_id", id)
+        .order("data_retencao", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
   useEffect(() => {
     if (nota?.arquivo_url) {
       getSignedUrl(nota.arquivo_url, 3600).then(setSignedUrl);
