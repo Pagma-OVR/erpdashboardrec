@@ -203,6 +203,7 @@ function CanhotosPage() {
       pagamento_pendente: c.pagamento_pendente,
       valor: c.valor != null ? String(c.valor) : "",
       observacoes: c.observacoes ?? "",
+      nota_id: c.nota_id ?? "",
     });
     setDialogOpen(true);
   };
