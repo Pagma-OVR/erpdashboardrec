@@ -86,9 +86,6 @@ type NotaLite = {
   numero_nota: string | null;
   data_emissao: string;
 };
-  created_at: string;
-  updated_at: string;
-};
 
 type FormState = {
   id?: string;
@@ -99,6 +96,7 @@ type FormState = {
   pagamento_pendente: boolean;
   valor: string;
   observacoes: string;
+  nota_id: string;
 };
 
 const emptyForm = (): FormState => ({
@@ -109,6 +107,7 @@ const emptyForm = (): FormState => ({
   pagamento_pendente: false,
   valor: "",
   observacoes: "",
+  nota_id: "",
 });
 
 function CanhotosPage() {
