@@ -167,14 +167,12 @@ function CanhotosPage() {
   }, [notas, form.fornecedor]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = normalizeSearch(search);
     return canhotos.filter((c) => {
       if (statusFilter !== "todos" && c.status !== statusFilter) return false;
       if (!q) return true;
-      return (
-        c.fornecedor.toLowerCase().includes(q) ||
-        (c.numero_nota ?? "").toLowerCase().includes(q)
-      );
+      const hay = [c.fornecedor, c.numero_nota, c.observacoes].map(normalizeSearch).join(" ");
+      return hay.includes(q);
     });
   }, [canhotos, search, statusFilter]);
 
