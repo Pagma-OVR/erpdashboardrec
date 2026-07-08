@@ -505,8 +505,9 @@ function CanhotosPage() {
                 <Input
                   id="c-num"
                   value={form.numero_nota}
-                  onChange={(e) => setForm({ ...form, numero_nota: e.target.value })}
-                  maxLength={50}
+                  onChange={(e) => setForm({ ...form, numero_nota: sanitizeNumeroNota(e.target.value) })}
+                  maxLength={NUMERO_NOTA_MAX}
+                  placeholder="Ex: 358400, NF-000123/01"
                 />
               </div>
               <div className="space-y-2">
