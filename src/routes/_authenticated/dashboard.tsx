@@ -300,6 +300,12 @@ function Dashboard() {
                       <div className="text-sm font-medium truncate">{a.titulo}</div>
                       <div className="text-xs text-muted-foreground truncate">{a.subtitulo}</div>
                     </div>
+                    <div className="text-right text-xs shrink-0">
+                      <div className={`font-semibold ${a.prioridade === "urgente" ? "text-red-500" : "text-amber-600"}`}>
+                        {a.dias === 0 ? "hoje" : `${a.dias}d`}
+                      </div>
+                      <div className="text-muted-foreground">em aberto</div>
+                    </div>
                     <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
                   </a>
                 </li>
