@@ -129,6 +129,84 @@ function Dashboard() {
 
   const ultimas = notas.slice(0, 5);
 
+  // Indicadores operacionais
+  const hojeStr = new Date().toISOString().slice(0, 10);
+  const mesStr = hojeStr.slice(0, 7);
+  const notasHoje = notas.filter((n) => (n.data_cadastro ?? "").slice(0, 10) === hojeStr).length;
+  const notasMes = notas.filter((n) => (n.data_cadastro ?? "").slice(0, 7) === mesStr).length;
+  const finalizadasMes = notas.filter(
+    (n) => n.status === "finalizada" && (n.finalizada_em ?? "").slice(0, 7) === mesStr,
+  ).length;
+  const pendenciasAbertas = notas.filter((n) => n.status && n.status !== "finalizada").length;
+  const canhotosPendentes = canhotos.filter((c) => c.status === "pendente");
+  const pagamentosPendentes = pagamentos.filter((p) => p.status === "pendente");
+  const fornecedorTop = porFornecedor[0];
+
+  // "O que precisa da minha atenção hoje"
+  type Atencao = {
+    id: string;
+    titulo: string;
+    subtitulo: string;
+    prioridade: "urgente" | "atencao";
+    href: string;
+  };
+  const now2 = Date.now();
+  const seteDias = 7 * 24 * 60 * 60 * 1000;
+  const atencao: Atencao[] = [];
+
+  canhotosPendentes.forEach((c) => {
+    const idade = now2 - new Date(c.data_retencao + "T00:00:00").getTime();
+    const dias = Math.floor(idade / (24 * 60 * 60 * 1000));
+    if (idade > seteDias) {
+      atencao.push({
+        id: `canhoto-${c.id}`,
+        titulo: `Canhoto retido há ${dias} dias`,
+        subtitulo: c.fornecedor,
+        prioridade: "urgente",
+        href: "/canhotos",
+      });
+    } else {
+      atencao.push({
+        id: `canhoto-${c.id}`,
+        titulo: `Canhoto pendente`,
+        subtitulo: `${c.fornecedor} • ${formatDate(c.data_retencao)}`,
+        prioridade: "atencao",
+        href: "/canhotos",
+      });
+    }
+  });
+
+  pagamentosPendentes.forEach((p) => {
+    const venc = p.vencimento;
+    const vencido = venc && venc < hojeStr;
+    atencao.push({
+      id: `pag-${p.id}`,
+      titulo: vencido ? "Pagamento vencido" : "Pagamento pendente",
+      subtitulo: venc ? `Vencimento ${formatDate(venc)}` : "Sem vencimento",
+      prioridade: vencido ? "urgente" : "atencao",
+      href: "/canhotos",
+    });
+  });
+
+  notas
+    .filter((n) => n.status && n.status !== "finalizada")
+    .forEach((n) => {
+      const idade = now2 - new Date(n.data_cadastro).getTime();
+      if (idade > seteDias) {
+        atencao.push({
+          id: `nota-${n.id}`,
+          titulo: "Devolução sem movimentação",
+          subtitulo: `${n.fornecedor} • cadastrada ${formatDate(n.data_cadastro)}`,
+          prioridade: "urgente",
+          href: `/notas/${n.id}`,
+        });
+      }
+    });
+
+  atencao.sort((a, b) => (a.prioridade === b.prioridade ? 0 : a.prioridade === "urgente" ? -1 : 1));
+  const atencaoLista = atencao.slice(0, 8);
+
+
   return (
     <div className="space-y-6">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:justify-between">
