@@ -59,6 +59,7 @@ const PAGE_SIZE = 10;
 function NotasList() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
+  const [searchDebounced, setSearchDebounced] = useState("");
   const [numero, setNumero] = useState("");
   const [motivo, setMotivo] = useState("");
   const [dataEmissao, setDataEmissao] = useState("");
@@ -68,6 +69,12 @@ function NotasList() {
   const [page, setPage] = useState(1);
   const [toDelete, setToDelete] = useState<Nota | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Debounce da busca inteligente (evita filtragem em cada tecla)
+  useEffect(() => {
+    const t = setTimeout(() => setSearchDebounced(search), 200);
+    return () => clearTimeout(t);
+  }, [search]);
 
   const { data, isLoading } = useQuery({
     queryKey: ["notas", "all"],
