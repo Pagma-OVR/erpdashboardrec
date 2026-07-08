@@ -190,11 +190,11 @@ function NotasList() {
       <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-sm">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div className="relative sm:col-span-2 lg:col-span-1">
-            <Label className="text-xs">Fornecedor</Label>
+            <Label className="text-xs">Busca</Label>
             <Search className="absolute left-3 top-[34px] h-4 w-4 text-muted-foreground pointer-events-none" />
             <Input
               className="pl-9"
-              placeholder="Buscar fornecedor..."
+              placeholder="Fornecedor, nº, motivo, observação, arquivo..."
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
