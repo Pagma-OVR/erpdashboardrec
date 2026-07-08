@@ -338,23 +338,29 @@ function Dashboard() {
           </div>
         </ChartCard>
 
-        <ChartCard title="Devoluções por fornecedor" subtitle="Top 6">
+        <ChartCard title="Devoluções por fornecedor" subtitle="Top 6 — passe o mouse para ver o nome completo">
           <div className="h-64">
             {porFornecedor.length === 0 ? (
               <EmptyChart />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={porFornecedor} layout="vertical" margin={{ left: 10 }}>
+                <BarChart
+                  data={porFornecedor.map((f) => ({ ...f, label: abreviarFornecedor(f.fornecedor) }))}
+                  layout="vertical"
+                  margin={{ left: 10 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" horizontal={false} />
                   <XAxis type="number" allowDecimals={false} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="fornecedor" width={110} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="label" width={120} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
                   <Tooltip
+                    cursor={{ fill: "var(--color-accent)", opacity: 0.3 }}
                     contentStyle={{
                       background: "var(--color-card)",
                       border: "1px solid var(--color-border)",
                       borderRadius: 8,
                       fontSize: 12,
                     }}
+                    content={<FornecedorTooltip />}
                   />
                   <Bar dataKey="total" fill="var(--color-chart-2)" radius={[0, 6, 6, 0]} />
                 </BarChart>
