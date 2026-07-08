@@ -47,7 +47,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { listarFornecedores, normalizarFornecedor, formatDate } from "@/lib/notas";
+import { listarFornecedores, normalizarFornecedor, formatDate, normalizeSearch, sanitizeNumeroNota, NUMERO_NOTA_MAX } from "@/lib/notas";
 
 export const Route = createFileRoute("/_authenticated/canhotos")({
   head: () => ({
