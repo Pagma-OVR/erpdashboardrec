@@ -397,7 +397,14 @@ function Dashboard() {
                     <FileText className="h-5 w-5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-medium truncate">{n.fornecedor}</div>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-medium truncate">{n.fornecedor}</span>
+                      {n.numero_nota && (
+                        <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
+                          NF {n.numero_nota}
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs text-muted-foreground truncate">{n.motivo_devolucao}</div>
                   </div>
                   <div className="text-right text-xs text-muted-foreground shrink-0">
