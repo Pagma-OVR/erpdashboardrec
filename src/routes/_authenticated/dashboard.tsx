@@ -279,8 +279,8 @@ function Dashboard() {
               const Icon = a.prioridade === "urgente" ? AlertTriangle : Clock;
               return (
                 <li key={a.id}>
-                  <Link
-                    to={a.href}
+                  <a
+                    href={a.href}
                     className="flex items-center gap-3 py-3 px-1 -mx-1 rounded-lg hover:bg-accent/40 transition-colors"
                   >
                     <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${cor}`} aria-hidden />
@@ -290,7 +290,7 @@ function Dashboard() {
                       <div className="text-xs text-muted-foreground truncate">{a.subtitulo}</div>
                     </div>
                     <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
-                  </Link>
+                  </a>
                 </li>
               );
             })}
