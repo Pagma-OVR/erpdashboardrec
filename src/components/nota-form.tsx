@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Loader2, Upload, X, FileText, Image as ImageIcon, Sparkles, XCircle } from "lucide-react";
+import { Loader2, Upload, X, FileText, Image as ImageIcon, Sparkles, XCircle, AlertTriangle } from "lucide-react";
 
 import { analisarNotaFiscal } from "@/services/ocrService";
 
@@ -10,12 +11,25 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import {
   ACCEPTED_INPUT,
+  findDuplicateNotas,
+  formatDate,
   listarFornecedores,
   normalizarFornecedor,
+  NUMERO_NOTA_MAX,
+  NUMERO_NOTA_REGEX,
   removerArquivo,
+  sanitizeNumeroNota,
   uploadArquivo,
   validateFile,
   type Nota,
@@ -23,7 +37,12 @@ import {
 
 const schema = z.object({
   fornecedor: z.string().trim().min(1, "Informe o fornecedor").max(200),
-  numero_nota: z.string().trim().max(50).optional(),
+  numero_nota: z
+    .string()
+    .trim()
+    .max(NUMERO_NOTA_MAX)
+    .refine((v) => !v || NUMERO_NOTA_REGEX.test(v), "Número da nota contém caracteres inválidos")
+    .optional(),
   data_emissao: z.string().min(1, "Informe a data de emissão"),
   motivo_devolucao: z.string().trim().min(1, "Informe o motivo").max(500),
   observacoes: z.string().trim().max(2000).optional(),
@@ -36,6 +55,7 @@ type Props =
 export function NotaForm(props: Props) {
   const qc = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
+  const dropRef = useRef<HTMLDivElement>(null);
   const [fornecedor, setFornecedor] = useState(props.initial?.fornecedor ?? "");
   const [numero, setNumero] = useState(props.initial?.numero_nota ?? "");
   const [dataEmissao, setDataEmissao] = useState(props.initial?.data_emissao ?? "");
@@ -46,10 +66,11 @@ export function NotaForm(props: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const [aiFilled, setAiFilled] = useState<Set<string>>(new Set());
+  const [duplicates, setDuplicates] = useState<Nota[] | null>(null);
   const analyzeCtrlRef = useRef<AbortController | null>(null);
 
-  
   const { data: fornecedores = [] } = useQuery({
     queryKey: ["fornecedores"],
     queryFn: listarFornecedores,
@@ -80,13 +101,6 @@ export function NotaForm(props: Props) {
     setAnalyzing(false);
   };
 
-  /**
-   * Aplica um valor extraído pela IA a um campo do formulário, respeitando a origem:
-   * - vazio → preenche e marca como IA
-   * - já preenchido pela IA → atualiza silenciosamente e mantém marca
-   * - alterado manualmente e diferente → pede confirmação
-   * - já igual ao valor extraído → apenas reafirma marca
-   */
   const aplicarSugestao = (
     field: string,
     labelCampo: string,
@@ -111,7 +125,6 @@ export function NotaForm(props: Props) {
       markAi(field);
       return true;
     }
-    // Alterado manualmente — confirmar
     const ok = window.confirm(
       `Este campo (${labelCampo}) foi alterado manualmente.\n\nAtual: ${atual}\nNova leitura: ${novo}\n\nDeseja substituí-lo pelo valor encontrado na nova leitura?`,
     );
@@ -143,7 +156,8 @@ export function NotaForm(props: Props) {
         }
       }
       if (dados.numero_nota) {
-        if (aplicarSugestao("numero", "Número da nota", numero, dados.numero_nota, setNumero)) {
+        const limpo = sanitizeNumeroNota(dados.numero_nota);
+        if (aplicarSugestao("numero", "Número da nota", numero, limpo, setNumero)) {
           atualizados++;
         }
       }
@@ -180,7 +194,6 @@ export function NotaForm(props: Props) {
     void analisarArquivo(file);
   };
 
-
   const pickFile = (f: File | null) => {
     if (!f) return;
     const err = validateFile(f);
@@ -193,9 +206,43 @@ export function NotaForm(props: Props) {
     void analisarArquivo(f);
   };
 
-
-  const onSubmit = async (e: React.FormEvent) => {
+  // Drag & drop na área de upload
+  const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
+    setDragOver(false);
+    const f = e.dataTransfer.files?.[0];
+    if (f) pickFile(f);
+  };
+  const onDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (!dragOver) setDragOver(true);
+  };
+  const onDragLeave = (e: React.DragEvent) => {
+    if (e.currentTarget === e.target) setDragOver(false);
+  };
+
+  // Colar imagem com Ctrl+V
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const it of items) {
+        if (it.kind === "file") {
+          const f = it.getAsFile();
+          if (f) {
+            e.preventDefault();
+            pickFile(f);
+            return;
+          }
+        }
+      }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const doSave = async (force: boolean) => {
     const parsed = schema.safeParse({
       fornecedor,
       numero_nota: numero,
@@ -213,6 +260,22 @@ export function NotaForm(props: Props) {
       const { data: userData } = await supabase.auth.getUser();
       const userId = userData.user?.id;
       if (!userId) throw new Error("Sessão expirada. Entre novamente.");
+
+      // Detecção de duplicidade antes de salvar
+      if (!force && parsed.data.numero_nota) {
+        const dups = await findDuplicateNotas({
+          userId,
+          fornecedor: parsed.data.fornecedor,
+          numeroNota: parsed.data.numero_nota,
+          empresa: props.mode === "edit" ? props.initial.empresa ?? null : null,
+          excludeId: props.mode === "edit" ? props.initial.id : undefined,
+        });
+        if (dups.length > 0) {
+          setDuplicates(dups);
+          setSubmitting(false);
+          return;
+        }
+      }
 
       let arquivo_url = props.initial?.arquivo_url ?? null;
       let nome_arquivo = props.initial?.nome_arquivo ?? null;
@@ -277,6 +340,11 @@ export function NotaForm(props: Props) {
     }
   };
 
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void doSave(false);
+  };
+
   const aiClass = "border-primary/60 bg-primary/5 focus-visible:ring-primary/40";
 
   return (
@@ -329,9 +397,9 @@ export function NotaForm(props: Props) {
           <Input
             id="numero"
             value={numero}
-            onChange={(e) => { setNumero(e.target.value); clearAi("numero"); }}
-            placeholder="Ex: 000123456"
-            maxLength={50}
+            onChange={(e) => { setNumero(sanitizeNumeroNota(e.target.value)); clearAi("numero"); }}
+            placeholder="Ex: 358400, NF-000123/01, ABC12345"
+            maxLength={NUMERO_NOTA_MAX}
             className={aiFilled.has("numero") ? aiClass : undefined}
           />
         </div>
@@ -374,15 +442,30 @@ export function NotaForm(props: Props) {
               <button type="button" onClick={() => setRemoveExisting(true)} className="text-xs text-destructive hover:underline shrink-0">Remover</button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="w-full rounded-lg border-2 border-dashed border-input hover:border-primary hover:bg-accent/30 transition-colors px-4 py-8 text-center"
+            <div
+              ref={dropRef}
+              onDrop={onDrop}
+              onDragOver={onDragOver}
+              onDragEnter={onDragOver}
+              onDragLeave={onDragLeave}
+              className={`w-full rounded-lg border-2 border-dashed transition-colors ${
+                dragOver
+                  ? "border-primary bg-primary/10"
+                  : "border-input hover:border-primary hover:bg-accent/30"
+              }`}
             >
-              <Upload className="h-6 w-6 mx-auto text-muted-foreground mb-2" />
-              <div className="text-sm font-medium">Clique para enviar um arquivo</div>
-              <div className="text-xs text-muted-foreground mt-1">PDF ou imagem (qualquer formato) • máx. 20 MB</div>
-            </button>
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="w-full px-4 py-8 text-center"
+              >
+                <Upload className="h-6 w-6 mx-auto text-muted-foreground mb-2" />
+                <div className="text-sm font-medium">
+                  {dragOver ? "Solte o arquivo aqui" : "Clique, arraste ou cole (Ctrl+V) um arquivo"}
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">PDF, JPG, JPEG, PNG, WEBP • máx. 20 MB</div>
+              </button>
+            </div>
           )}
 
           <input
@@ -432,12 +515,59 @@ export function NotaForm(props: Props) {
           {submitting ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Salvando…</> : props.mode === "create" ? "Cadastrar nota" : "Salvar alterações"}
         </Button>
       </div>
+
+      <Dialog open={!!duplicates} onOpenChange={(o) => !o && setDuplicates(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-amber-500" />
+              Nota fiscal parecida já cadastrada
+            </DialogTitle>
+            <DialogDescription>
+              Foi encontrada uma nota fiscal com o mesmo número para este fornecedor. Confira antes de continuar.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 max-h-80 overflow-y-auto">
+            {(duplicates ?? []).map((d) => (
+              <div key={d.id} className="rounded-lg border bg-muted/30 p-3 text-sm">
+                <div className="font-medium truncate">{d.fornecedor}</div>
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  Nº {d.numero_nota ?? "—"} • Emissão {formatDate(d.data_emissao)}
+                </div>
+                <Link
+                  to="/notas/$id"
+                  params={{ id: d.id }}
+                  target="_blank"
+                  className="inline-block mt-2 text-xs text-primary hover:underline"
+                  onClick={() => setDuplicates(null)}
+                >
+                  Visualizar cadastro existente →
+                </Link>
+              </div>
+            ))}
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button type="button" variant="ghost" onClick={() => setDuplicates(null)}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setDuplicates(null);
+                void doSave(true);
+              }}
+            >
+              Continuar cadastro
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }
 
 function FilePreview({ name, size, onRemove }: { name: string; size: number; onRemove: () => void }) {
-  const isImg = /\.(jpe?g|png)$/i.test(name);
+  const isImg = /\.(jpe?g|png|webp)$/i.test(name);
   return (
     <div className="flex items-center gap-3 rounded-lg border bg-muted/30 px-4 py-3">
       {isImg ? <ImageIcon className="h-5 w-5 text-primary shrink-0" /> : <FileText className="h-5 w-5 text-primary shrink-0" />}
