@@ -89,13 +89,13 @@ function NotasList() {
   });
 
   const filtered = useMemo(() => {
-    const s = search.trim().toLowerCase();
-    const num = numero.trim().toLowerCase();
-    const mot = motivo.trim().toLowerCase();
+    const num = normalizeSearch(numero);
+    const mot = normalizeSearch(motivo);
     let list = (data ?? []).filter((n) => {
-      if (s && !n.fornecedor.toLowerCase().includes(s)) return false;
-      if (num && !(n.numero_nota ?? "").toLowerCase().includes(num)) return false;
-      if (mot && !n.motivo_devolucao.toLowerCase().includes(mot)) return false;
+      // Busca inteligente: multi-campo, ignora acentos/caixa/espaços
+      if (searchDebounced && !matchesSearch(n, searchDebounced)) return false;
+      if (num && !normalizeSearch(n.numero_nota).includes(num)) return false;
+      if (mot && !normalizeSearch(n.motivo_devolucao).includes(mot)) return false;
       if (dataEmissao && n.data_emissao !== dataEmissao) return false;
       if (de && n.data_emissao < de) return false;
       if (ate && n.data_emissao > ate) return false;
@@ -106,7 +106,7 @@ function NotasList() {
       return sortDir === "asc" ? cmp : -cmp;
     });
     return list;
-  }, [data, search, numero, motivo, dataEmissao, de, ate, sortDir]);
+  }, [data, searchDebounced, numero, motivo, dataEmissao, de, ate, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
