@@ -273,7 +273,7 @@ function Dashboard() {
 
       <ChartCard
         title="O que precisa da minha atenção hoje"
-        subtitle="Itens ordenados por prioridade"
+        subtitle="Ordenado da pendência mais antiga para a mais recente"
       >
         {atencaoLista.length === 0 ? (
           <div className="py-8 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
