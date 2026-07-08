@@ -22,7 +22,24 @@ import {
   Tooltip,
   ResponsiveContainer,
   CartesianGrid,
+  type TooltipProps,
 } from "recharts";
+
+function abreviarFornecedor(nome: string, max = 18): string {
+  const limpo = nome.trim();
+  if (limpo.length <= max) return limpo;
+  const palavras = limpo.split(/\s+/);
+  if (palavras.length > 1) {
+    const primeiras = palavras.slice(0, 2).join(" ");
+    if (primeiras.length <= max) return primeiras + "…";
+  }
+  return limpo.slice(0, max - 1) + "…";
+}
+
+function diasDesde(dataISO: string): number {
+  const t = new Date(dataISO.length <= 10 ? dataISO + "T00:00:00" : dataISO).getTime();
+  return Math.max(0, Math.floor((Date.now() - t) / (24 * 60 * 60 * 1000)));
+}
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
