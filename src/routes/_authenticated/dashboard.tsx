@@ -69,6 +69,28 @@ function Dashboard() {
     },
   });
 
+  const { data: canhotos = [] } = useQuery<CanhotoLite[]>({
+    queryKey: ["canhotos", "dashboard"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("canhotos_retidos")
+        .select("id, fornecedor, status, devolucao_pendente, pagamento_pendente, data_retencao, valor");
+      if (error) return [];
+      return (data ?? []) as CanhotoLite[];
+    },
+  });
+
+  const { data: pagamentos = [] } = useQuery<PagamentoLite[]>({
+    queryKey: ["pagamentos", "dashboard"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("pagamentos")
+        .select("id, fornecedor_id, valor, status, vencimento");
+      if (error) return [];
+      return (data ?? []) as PagamentoLite[];
+    },
+  });
+
   const notas = data ?? [];
   const totalNotas = notas.length;
   const fornecedoresSet = new Set(notas.map((n) => n.fornecedor.trim().toLowerCase()));
