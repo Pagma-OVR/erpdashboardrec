@@ -236,6 +236,69 @@ function Dashboard() {
         />
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Notas hoje" value={notasHoje} icon={Calendar} accent="primary" loading={isLoading} />
+        <StatCard label="Notas no mês" value={notasMes} icon={FileText} accent="chart-2" loading={isLoading} />
+        <StatCard label="Canhotos retidos" value={canhotosPendentes.length} icon={Receipt} accent="chart-3" loading={isLoading} />
+        <StatCard label="Pagamentos pendentes" value={pagamentosPendentes.length} icon={DollarSign} accent="chart-4" loading={isLoading} />
+        <StatCard label="Pendências abertas" value={pendenciasAbertas} icon={AlertTriangle} accent="chart-3" loading={isLoading} />
+        <StatCard label="Finalizadas no mês" value={finalizadasMes} icon={CheckCircle2} accent="chart-2" loading={isLoading} />
+        <StatCard
+          label="Fornecedor com + ocorrências"
+          value={fornecedorTop?.total ?? 0}
+          hint={fornecedorTop?.fornecedor}
+          icon={Building2}
+          accent="primary"
+          loading={isLoading}
+        />
+        <StatCard
+          label="Média/mês (6m)"
+          value={Math.round(meses.reduce((a, b) => a + b.total, 0) / 6)}
+          icon={TrendingUp}
+          accent="chart-4"
+          loading={isLoading}
+        />
+      </div>
+
+      <ChartCard
+        title="O que precisa da minha atenção hoje"
+        subtitle="Itens ordenados por prioridade"
+      >
+        {atencaoLista.length === 0 ? (
+          <div className="py-8 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
+            <CheckCircle2 className="h-6 w-6 text-emerald-500" />
+            Tudo em dia. Nenhum item pendente no momento.
+          </div>
+        ) : (
+          <ul className="divide-y">
+            {atencaoLista.map((a) => {
+              const cor =
+                a.prioridade === "urgente"
+                  ? "bg-red-500"
+                  : "bg-amber-500";
+              const Icon = a.prioridade === "urgente" ? AlertTriangle : Clock;
+              return (
+                <li key={a.id}>
+                  <Link
+                    to={a.href}
+                    className="flex items-center gap-3 py-3 px-1 -mx-1 rounded-lg hover:bg-accent/40 transition-colors"
+                  >
+                    <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${cor}`} aria-hidden />
+                    <Icon className={`h-4 w-4 shrink-0 ${a.prioridade === "urgente" ? "text-red-500" : "text-amber-500"}`} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium truncate">{a.titulo}</div>
+                      <div className="text-xs text-muted-foreground truncate">{a.subtitulo}</div>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </ChartCard>
+
+
       <div className="grid gap-6 lg:grid-cols-2">
         <ChartCard title="Devoluções por mês" subtitle="Últimos 6 meses">
           <div className="h-64">
