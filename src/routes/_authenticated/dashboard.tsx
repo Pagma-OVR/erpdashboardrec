@@ -397,12 +397,14 @@ function StatCard({
   icon: Icon,
   accent,
   loading,
+  hint,
 }: {
   label: string;
   value: number;
   icon: React.ComponentType<{ className?: string }>;
   accent: "primary" | "chart-2" | "chart-3" | "chart-4";
   loading?: boolean;
+  hint?: string;
 }) {
   const accentBg: Record<string, string> = {
     primary: "bg-primary/10 text-primary",
@@ -416,6 +418,7 @@ function StatCard({
         <div className="min-w-0">
           <div className="text-sm text-muted-foreground truncate">{label}</div>
           <div className="text-3xl font-bold mt-1">{loading ? "—" : value}</div>
+          {hint && <div className="text-xs text-muted-foreground truncate mt-1">{hint}</div>}
         </div>
         <div className={`grid h-10 w-10 place-items-center rounded-lg shrink-0 ${accentBg[accent]}`}>
           <Icon className="h-5 w-5" />
