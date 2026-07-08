@@ -47,7 +47,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { listarFornecedores, normalizarFornecedor, formatDate } from "@/lib/notas";
+import { listarFornecedores, normalizarFornecedor, formatDate, normalizeSearch, sanitizeNumeroNota, NUMERO_NOTA_MAX } from "@/lib/notas";
 
 export const Route = createFileRoute("/_authenticated/canhotos")({
   head: () => ({
@@ -167,14 +167,12 @@ function CanhotosPage() {
   }, [notas, form.fornecedor]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = normalizeSearch(search);
     return canhotos.filter((c) => {
       if (statusFilter !== "todos" && c.status !== statusFilter) return false;
       if (!q) return true;
-      return (
-        c.fornecedor.toLowerCase().includes(q) ||
-        (c.numero_nota ?? "").toLowerCase().includes(q)
-      );
+      const hay = [c.fornecedor, c.numero_nota, c.observacoes].map(normalizeSearch).join(" ");
+      return hay.includes(q);
     });
   }, [canhotos, search, statusFilter]);
 
@@ -507,8 +505,9 @@ function CanhotosPage() {
                 <Input
                   id="c-num"
                   value={form.numero_nota}
-                  onChange={(e) => setForm({ ...form, numero_nota: e.target.value })}
-                  maxLength={50}
+                  onChange={(e) => setForm({ ...form, numero_nota: sanitizeNumeroNota(e.target.value) })}
+                  maxLength={NUMERO_NOTA_MAX}
+                  placeholder="Ex: 358400, NF-000123/01"
                 />
               </div>
               <div className="space-y-2">

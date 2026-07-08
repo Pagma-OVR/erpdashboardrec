@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Search,
@@ -37,6 +37,8 @@ import {
   downloadArquivo,
   formatDate,
   formatDateTime,
+  matchesSearch,
+  normalizeSearch,
   removerArquivo,
   type Nota,
 } from "@/lib/notas";
@@ -57,6 +59,7 @@ const PAGE_SIZE = 10;
 function NotasList() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
+  const [searchDebounced, setSearchDebounced] = useState("");
   const [numero, setNumero] = useState("");
   const [motivo, setMotivo] = useState("");
   const [dataEmissao, setDataEmissao] = useState("");
@@ -66,6 +69,12 @@ function NotasList() {
   const [page, setPage] = useState(1);
   const [toDelete, setToDelete] = useState<Nota | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Debounce da busca inteligente (evita filtragem em cada tecla)
+  useEffect(() => {
+    const t = setTimeout(() => setSearchDebounced(search), 200);
+    return () => clearTimeout(t);
+  }, [search]);
 
   const { data, isLoading } = useQuery({
     queryKey: ["notas", "all"],
@@ -80,13 +89,13 @@ function NotasList() {
   });
 
   const filtered = useMemo(() => {
-    const s = search.trim().toLowerCase();
-    const num = numero.trim().toLowerCase();
-    const mot = motivo.trim().toLowerCase();
+    const num = normalizeSearch(numero);
+    const mot = normalizeSearch(motivo);
     let list = (data ?? []).filter((n) => {
-      if (s && !n.fornecedor.toLowerCase().includes(s)) return false;
-      if (num && !(n.numero_nota ?? "").toLowerCase().includes(num)) return false;
-      if (mot && !n.motivo_devolucao.toLowerCase().includes(mot)) return false;
+      // Busca inteligente: multi-campo, ignora acentos/caixa/espaços
+      if (searchDebounced && !matchesSearch(n, searchDebounced)) return false;
+      if (num && !normalizeSearch(n.numero_nota).includes(num)) return false;
+      if (mot && !normalizeSearch(n.motivo_devolucao).includes(mot)) return false;
       if (dataEmissao && n.data_emissao !== dataEmissao) return false;
       if (de && n.data_emissao < de) return false;
       if (ate && n.data_emissao > ate) return false;
@@ -97,7 +106,7 @@ function NotasList() {
       return sortDir === "asc" ? cmp : -cmp;
     });
     return list;
-  }, [data, search, numero, motivo, dataEmissao, de, ate, sortDir]);
+  }, [data, searchDebounced, numero, motivo, dataEmissao, de, ate, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -181,11 +190,11 @@ function NotasList() {
       <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-sm">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div className="relative sm:col-span-2 lg:col-span-1">
-            <Label className="text-xs">Fornecedor</Label>
+            <Label className="text-xs">Busca</Label>
             <Search className="absolute left-3 top-[34px] h-4 w-4 text-muted-foreground pointer-events-none" />
             <Input
               className="pl-9"
-              placeholder="Buscar fornecedor..."
+              placeholder="Fornecedor, nº, motivo, observação, arquivo..."
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);

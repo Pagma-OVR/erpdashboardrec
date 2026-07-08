@@ -7,6 +7,12 @@ import {
   TrendingUp,
   Plus,
   ArrowRight,
+  Receipt,
+  DollarSign,
+  Calendar,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
 } from "lucide-react";
 import {
   BarChart,
@@ -21,6 +27,24 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, type Nota } from "@/lib/notas";
+
+type CanhotoLite = {
+  id: string;
+  fornecedor: string;
+  status: string;
+  devolucao_pendente: boolean;
+  pagamento_pendente: boolean;
+  data_retencao: string;
+  valor: number | null;
+};
+
+type PagamentoLite = {
+  id: string;
+  fornecedor_id: string | null;
+  valor: number;
+  status: string;
+  vencimento: string | null;
+};
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -42,6 +66,28 @@ function Dashboard() {
         .order("data_cadastro", { ascending: false });
       if (error) throw error;
       return (data ?? []) as Nota[];
+    },
+  });
+
+  const { data: canhotos = [] } = useQuery<CanhotoLite[]>({
+    queryKey: ["canhotos", "dashboard"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("canhotos_retidos")
+        .select("id, fornecedor, status, devolucao_pendente, pagamento_pendente, data_retencao, valor");
+      if (error) return [];
+      return (data ?? []) as CanhotoLite[];
+    },
+  });
+
+  const { data: pagamentos = [] } = useQuery<PagamentoLite[]>({
+    queryKey: ["pagamentos", "dashboard"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("pagamentos")
+        .select("id, fornecedor_id, valor, status, vencimento");
+      if (error) return [];
+      return (data ?? []) as PagamentoLite[];
     },
   });
 
@@ -83,6 +129,84 @@ function Dashboard() {
 
   const ultimas = notas.slice(0, 5);
 
+  // Indicadores operacionais
+  const hojeStr = new Date().toISOString().slice(0, 10);
+  const mesStr = hojeStr.slice(0, 7);
+  const notasHoje = notas.filter((n) => (n.data_cadastro ?? "").slice(0, 10) === hojeStr).length;
+  const notasMes = notas.filter((n) => (n.data_cadastro ?? "").slice(0, 7) === mesStr).length;
+  const finalizadasMes = notas.filter(
+    (n) => n.status === "finalizada" && (n.finalizada_em ?? "").slice(0, 7) === mesStr,
+  ).length;
+  const pendenciasAbertas = notas.filter((n) => n.status && n.status !== "finalizada").length;
+  const canhotosPendentes = canhotos.filter((c) => c.status === "pendente");
+  const pagamentosPendentes = pagamentos.filter((p) => p.status === "pendente");
+  const fornecedorTop = porFornecedor[0];
+
+  // "O que precisa da minha atenção hoje"
+  type Atencao = {
+    id: string;
+    titulo: string;
+    subtitulo: string;
+    prioridade: "urgente" | "atencao";
+    href: string;
+  };
+  const now2 = Date.now();
+  const seteDias = 7 * 24 * 60 * 60 * 1000;
+  const atencao: Atencao[] = [];
+
+  canhotosPendentes.forEach((c) => {
+    const idade = now2 - new Date(c.data_retencao + "T00:00:00").getTime();
+    const dias = Math.floor(idade / (24 * 60 * 60 * 1000));
+    if (idade > seteDias) {
+      atencao.push({
+        id: `canhoto-${c.id}`,
+        titulo: `Canhoto retido há ${dias} dias`,
+        subtitulo: c.fornecedor,
+        prioridade: "urgente",
+        href: "/canhotos",
+      });
+    } else {
+      atencao.push({
+        id: `canhoto-${c.id}`,
+        titulo: `Canhoto pendente`,
+        subtitulo: `${c.fornecedor} • ${formatDate(c.data_retencao)}`,
+        prioridade: "atencao",
+        href: "/canhotos",
+      });
+    }
+  });
+
+  pagamentosPendentes.forEach((p) => {
+    const venc = p.vencimento;
+    const vencido = venc && venc < hojeStr;
+    atencao.push({
+      id: `pag-${p.id}`,
+      titulo: vencido ? "Pagamento vencido" : "Pagamento pendente",
+      subtitulo: venc ? `Vencimento ${formatDate(venc)}` : "Sem vencimento",
+      prioridade: vencido ? "urgente" : "atencao",
+      href: "/canhotos",
+    });
+  });
+
+  notas
+    .filter((n) => n.status && n.status !== "finalizada")
+    .forEach((n) => {
+      const idade = now2 - new Date(n.data_cadastro).getTime();
+      if (idade > seteDias) {
+        atencao.push({
+          id: `nota-${n.id}`,
+          titulo: "Devolução sem movimentação",
+          subtitulo: `${n.fornecedor} • cadastrada ${formatDate(n.data_cadastro)}`,
+          prioridade: "urgente",
+          href: `/notas/${n.id}`,
+        });
+      }
+    });
+
+  atencao.sort((a, b) => (a.prioridade === b.prioridade ? 0 : a.prioridade === "urgente" ? -1 : 1));
+  const atencaoLista = atencao.slice(0, 8);
+
+
   return (
     <div className="space-y-6">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:justify-between">
@@ -111,6 +235,69 @@ function Dashboard() {
           loading={isLoading}
         />
       </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Notas hoje" value={notasHoje} icon={Calendar} accent="primary" loading={isLoading} />
+        <StatCard label="Notas no mês" value={notasMes} icon={FileText} accent="chart-2" loading={isLoading} />
+        <StatCard label="Canhotos retidos" value={canhotosPendentes.length} icon={Receipt} accent="chart-3" loading={isLoading} />
+        <StatCard label="Pagamentos pendentes" value={pagamentosPendentes.length} icon={DollarSign} accent="chart-4" loading={isLoading} />
+        <StatCard label="Pendências abertas" value={pendenciasAbertas} icon={AlertTriangle} accent="chart-3" loading={isLoading} />
+        <StatCard label="Finalizadas no mês" value={finalizadasMes} icon={CheckCircle2} accent="chart-2" loading={isLoading} />
+        <StatCard
+          label="Fornecedor com + ocorrências"
+          value={fornecedorTop?.total ?? 0}
+          hint={fornecedorTop?.fornecedor}
+          icon={Building2}
+          accent="primary"
+          loading={isLoading}
+        />
+        <StatCard
+          label="Média/mês (6m)"
+          value={Math.round(meses.reduce((a, b) => a + b.total, 0) / 6)}
+          icon={TrendingUp}
+          accent="chart-4"
+          loading={isLoading}
+        />
+      </div>
+
+      <ChartCard
+        title="O que precisa da minha atenção hoje"
+        subtitle="Itens ordenados por prioridade"
+      >
+        {atencaoLista.length === 0 ? (
+          <div className="py-8 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
+            <CheckCircle2 className="h-6 w-6 text-emerald-500" />
+            Tudo em dia. Nenhum item pendente no momento.
+          </div>
+        ) : (
+          <ul className="divide-y">
+            {atencaoLista.map((a) => {
+              const cor =
+                a.prioridade === "urgente"
+                  ? "bg-red-500"
+                  : "bg-amber-500";
+              const Icon = a.prioridade === "urgente" ? AlertTriangle : Clock;
+              return (
+                <li key={a.id}>
+                  <a
+                    href={a.href}
+                    className="flex items-center gap-3 py-3 px-1 -mx-1 rounded-lg hover:bg-accent/40 transition-colors"
+                  >
+                    <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${cor}`} aria-hidden />
+                    <Icon className={`h-4 w-4 shrink-0 ${a.prioridade === "urgente" ? "text-red-500" : "text-amber-500"}`} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium truncate">{a.titulo}</div>
+                      <div className="text-xs text-muted-foreground truncate">{a.subtitulo}</div>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </ChartCard>
+
 
       <div className="grid gap-6 lg:grid-cols-2">
         <ChartCard title="Devoluções por mês" subtitle="Últimos 6 meses">
@@ -210,12 +397,14 @@ function StatCard({
   icon: Icon,
   accent,
   loading,
+  hint,
 }: {
   label: string;
   value: number;
   icon: React.ComponentType<{ className?: string }>;
   accent: "primary" | "chart-2" | "chart-3" | "chart-4";
   loading?: boolean;
+  hint?: string;
 }) {
   const accentBg: Record<string, string> = {
     primary: "bg-primary/10 text-primary",
@@ -229,6 +418,7 @@ function StatCard({
         <div className="min-w-0">
           <div className="text-sm text-muted-foreground truncate">{label}</div>
           <div className="text-3xl font-bold mt-1">{loading ? "—" : value}</div>
+          {hint && <div className="text-xs text-muted-foreground truncate mt-1">{hint}</div>}
         </div>
         <div className={`grid h-10 w-10 place-items-center rounded-lg shrink-0 ${accentBg[accent]}`}>
           <Icon className="h-5 w-5" />
