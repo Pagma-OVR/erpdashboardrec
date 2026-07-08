@@ -37,6 +37,8 @@ import {
   downloadArquivo,
   formatDate,
   formatDateTime,
+  matchesSearch,
+  normalizeSearch,
   removerArquivo,
   type Nota,
 } from "@/lib/notas";
