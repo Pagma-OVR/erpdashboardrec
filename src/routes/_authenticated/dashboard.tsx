@@ -7,6 +7,12 @@ import {
   TrendingUp,
   Plus,
   ArrowRight,
+  Receipt,
+  DollarSign,
+  Calendar,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
 } from "lucide-react";
 import {
   BarChart,
@@ -21,6 +27,24 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, type Nota } from "@/lib/notas";
+
+type CanhotoLite = {
+  id: string;
+  fornecedor: string;
+  status: string;
+  devolucao_pendente: boolean;
+  pagamento_pendente: boolean;
+  data_retencao: string;
+  valor: number | null;
+};
+
+type PagamentoLite = {
+  id: string;
+  fornecedor_id: string | null;
+  valor: number;
+  status: string;
+  vencimento: string | null;
+};
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
