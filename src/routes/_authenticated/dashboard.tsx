@@ -22,7 +22,24 @@ import {
   Tooltip,
   ResponsiveContainer,
   CartesianGrid,
+  type TooltipProps,
 } from "recharts";
+
+function abreviarFornecedor(nome: string, max = 18): string {
+  const limpo = nome.trim();
+  if (limpo.length <= max) return limpo;
+  const palavras = limpo.split(/\s+/);
+  if (palavras.length > 1) {
+    const primeiras = palavras.slice(0, 2).join(" ");
+    if (primeiras.length <= max) return primeiras + "…";
+  }
+  return limpo.slice(0, max - 1) + "…";
+}
+
+function diasDesde(dataISO: string): number {
+  const t = new Date(dataISO.length <= 10 ? dataISO + "T00:00:00" : dataISO).getTime();
+  return Math.max(0, Math.floor((Date.now() - t) / (24 * 60 * 60 * 1000)));
+}
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -137,9 +154,11 @@ function Dashboard() {
   const finalizadasMes = notas.filter(
     (n) => n.status === "finalizada" && (n.finalizada_em ?? "").slice(0, 7) === mesStr,
   ).length;
-  const pendenciasAbertas = notas.filter((n) => n.status && n.status !== "finalizada").length;
   const canhotosPendentes = canhotos.filter((c) => c.status === "pendente");
   const pagamentosPendentes = pagamentos.filter((p) => p.status === "pendente");
+  const devolucoesEmAndamento = notas.filter((n) => n.status && n.status !== "finalizada");
+  const processosPendentes =
+    canhotosPendentes.length + pagamentosPendentes.length + devolucoesEmAndamento.length;
   const fornecedorTop = porFornecedor[0];
 
   // "O que precisa da minha atenção hoje"
@@ -147,64 +166,56 @@ function Dashboard() {
     id: string;
     titulo: string;
     subtitulo: string;
+    dias: number;
     prioridade: "urgente" | "atencao";
     href: string;
   };
-  const now2 = Date.now();
-  const seteDias = 7 * 24 * 60 * 60 * 1000;
   const atencao: Atencao[] = [];
 
   canhotosPendentes.forEach((c) => {
-    const idade = now2 - new Date(c.data_retencao + "T00:00:00").getTime();
-    const dias = Math.floor(idade / (24 * 60 * 60 * 1000));
-    if (idade > seteDias) {
-      atencao.push({
-        id: `canhoto-${c.id}`,
-        titulo: `Canhoto retido há ${dias} dias`,
-        subtitulo: c.fornecedor,
-        prioridade: "urgente",
-        href: "/canhotos",
-      });
-    } else {
-      atencao.push({
-        id: `canhoto-${c.id}`,
-        titulo: `Canhoto pendente`,
-        subtitulo: `${c.fornecedor} • ${formatDate(c.data_retencao)}`,
-        prioridade: "atencao",
-        href: "/canhotos",
-      });
-    }
+    const dias = diasDesde(c.data_retencao);
+    atencao.push({
+      id: `canhoto-${c.id}`,
+      titulo: dias > 7 ? "Canhoto retido" : "Canhoto pendente",
+      subtitulo: `${c.fornecedor} • retido ${formatDate(c.data_retencao)}`,
+      dias,
+      prioridade: dias > 7 ? "urgente" : "atencao",
+      href: "/canhotos",
+    });
   });
 
   pagamentosPendentes.forEach((p) => {
     const venc = p.vencimento;
-    const vencido = venc && venc < hojeStr;
+    const vencido = !!(venc && venc < hojeStr);
+    const dias = venc ? diasDesde(venc) : 0;
     atencao.push({
       id: `pag-${p.id}`,
       titulo: vencido ? "Pagamento vencido" : "Pagamento pendente",
       subtitulo: venc ? `Vencimento ${formatDate(venc)}` : "Sem vencimento",
+      dias,
       prioridade: vencido ? "urgente" : "atencao",
       href: "/canhotos",
     });
   });
 
-  notas
-    .filter((n) => n.status && n.status !== "finalizada")
-    .forEach((n) => {
-      const idade = now2 - new Date(n.data_cadastro).getTime();
-      if (idade > seteDias) {
-        atencao.push({
-          id: `nota-${n.id}`,
-          titulo: "Devolução sem movimentação",
-          subtitulo: `${n.fornecedor} • cadastrada ${formatDate(n.data_cadastro)}`,
-          prioridade: "urgente",
-          href: `/notas/${n.id}`,
-        });
-      }
-    });
+  devolucoesEmAndamento.forEach((n) => {
+    const dias = diasDesde(n.data_cadastro);
+    if (dias > 7) {
+      atencao.push({
+        id: `nota-${n.id}`,
+        titulo: "Devolução sem movimentação",
+        subtitulo: `${n.fornecedor} • cadastrada ${formatDate(n.data_cadastro)}`,
+        dias,
+        prioridade: "urgente",
+        href: `/notas/${n.id}`,
+      });
+    }
+  });
 
-  atencao.sort((a, b) => (a.prioridade === b.prioridade ? 0 : a.prioridade === "urgente" ? -1 : 1));
+  // Ordena da mais antiga para a mais recente
+  atencao.sort((a, b) => b.dias - a.dias);
   const atencaoLista = atencao.slice(0, 8);
+
 
 
   return (
@@ -241,7 +252,14 @@ function Dashboard() {
         <StatCard label="Notas no mês" value={notasMes} icon={FileText} accent="chart-2" loading={isLoading} />
         <StatCard label="Canhotos retidos" value={canhotosPendentes.length} icon={Receipt} accent="chart-3" loading={isLoading} />
         <StatCard label="Pagamentos pendentes" value={pagamentosPendentes.length} icon={DollarSign} accent="chart-4" loading={isLoading} />
-        <StatCard label="Pendências abertas" value={pendenciasAbertas} icon={AlertTriangle} accent="chart-3" loading={isLoading} />
+        <StatCard
+          label="Processos pendentes"
+          value={processosPendentes}
+          hint="Canhotos + pagamentos + devoluções"
+          icon={AlertTriangle}
+          accent="chart-3"
+          loading={isLoading}
+        />
         <StatCard label="Finalizadas no mês" value={finalizadasMes} icon={CheckCircle2} accent="chart-2" loading={isLoading} />
         <StatCard
           label="Fornecedor com + ocorrências"
@@ -251,18 +269,11 @@ function Dashboard() {
           accent="primary"
           loading={isLoading}
         />
-        <StatCard
-          label="Média/mês (6m)"
-          value={Math.round(meses.reduce((a, b) => a + b.total, 0) / 6)}
-          icon={TrendingUp}
-          accent="chart-4"
-          loading={isLoading}
-        />
       </div>
 
       <ChartCard
         title="O que precisa da minha atenção hoje"
-        subtitle="Itens ordenados por prioridade"
+        subtitle="Ordenado da pendência mais antiga para a mais recente"
       >
         {atencaoLista.length === 0 ? (
           <div className="py-8 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
@@ -288,6 +299,12 @@ function Dashboard() {
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium truncate">{a.titulo}</div>
                       <div className="text-xs text-muted-foreground truncate">{a.subtitulo}</div>
+                    </div>
+                    <div className="text-right text-xs shrink-0">
+                      <div className={`font-semibold ${a.prioridade === "urgente" ? "text-red-500" : "text-amber-600"}`}>
+                        {a.dias === 0 ? "hoje" : `${a.dias}d`}
+                      </div>
+                      <div className="text-muted-foreground">em aberto</div>
                     </div>
                     <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
                   </a>
@@ -321,23 +338,29 @@ function Dashboard() {
           </div>
         </ChartCard>
 
-        <ChartCard title="Devoluções por fornecedor" subtitle="Top 6">
+        <ChartCard title="Devoluções por fornecedor" subtitle="Top 6 — passe o mouse para ver o nome completo">
           <div className="h-64">
             {porFornecedor.length === 0 ? (
               <EmptyChart />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={porFornecedor} layout="vertical" margin={{ left: 10 }}>
+                <BarChart
+                  data={porFornecedor.map((f) => ({ ...f, label: abreviarFornecedor(f.fornecedor) }))}
+                  layout="vertical"
+                  margin={{ left: 10 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" horizontal={false} />
                   <XAxis type="number" allowDecimals={false} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="fornecedor" width={110} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="label" width={120} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
                   <Tooltip
+                    cursor={{ fill: "var(--color-accent)", opacity: 0.3 }}
                     contentStyle={{
                       background: "var(--color-card)",
                       border: "1px solid var(--color-border)",
                       borderRadius: 8,
                       fontSize: 12,
                     }}
+                    content={<FornecedorTooltip />}
                   />
                   <Bar dataKey="total" fill="var(--color-chart-2)" radius={[0, 6, 6, 0]} />
                 </BarChart>
@@ -374,7 +397,14 @@ function Dashboard() {
                     <FileText className="h-5 w-5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-medium truncate">{n.fornecedor}</div>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-medium truncate">{n.fornecedor}</span>
+                      {n.numero_nota && (
+                        <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
+                          NF {n.numero_nota}
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs text-muted-foreground truncate">{n.motivo_devolucao}</div>
                   </div>
                   <div className="text-right text-xs text-muted-foreground shrink-0">
@@ -449,6 +479,17 @@ function ChartCard({
         {action}
       </div>
       {children}
+    </div>
+  );
+}
+
+function FornecedorTooltip({ active, payload }: TooltipProps<number, string>) {
+  if (!active || !payload || !payload.length) return null;
+  const p = payload[0].payload as { fornecedor: string; total: number };
+  return (
+    <div className="rounded-lg border bg-card px-3 py-2 shadow-sm text-xs max-w-[240px]">
+      <div className="font-medium break-words whitespace-normal">{p.fornecedor}</div>
+      <div className="text-muted-foreground mt-0.5">{p.total} devolução{p.total === 1 ? "" : "es"}</div>
     </div>
   );
 }
