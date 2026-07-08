@@ -252,7 +252,14 @@ function Dashboard() {
         <StatCard label="Notas no mês" value={notasMes} icon={FileText} accent="chart-2" loading={isLoading} />
         <StatCard label="Canhotos retidos" value={canhotosPendentes.length} icon={Receipt} accent="chart-3" loading={isLoading} />
         <StatCard label="Pagamentos pendentes" value={pagamentosPendentes.length} icon={DollarSign} accent="chart-4" loading={isLoading} />
-        <StatCard label="Pendências abertas" value={pendenciasAbertas} icon={AlertTriangle} accent="chart-3" loading={isLoading} />
+        <StatCard
+          label="Processos pendentes"
+          value={processosPendentes}
+          hint="Canhotos + pagamentos + devoluções"
+          icon={AlertTriangle}
+          accent="chart-3"
+          loading={isLoading}
+        />
         <StatCard label="Finalizadas no mês" value={finalizadasMes} icon={CheckCircle2} accent="chart-2" loading={isLoading} />
         <StatCard
           label="Fornecedor com + ocorrências"
@@ -260,13 +267,6 @@ function Dashboard() {
           hint={fornecedorTop?.fornecedor}
           icon={Building2}
           accent="primary"
-          loading={isLoading}
-        />
-        <StatCard
-          label="Média/mês (6m)"
-          value={Math.round(meses.reduce((a, b) => a + b.total, 0) / 6)}
-          icon={TrendingUp}
-          accent="chart-4"
           loading={isLoading}
         />
       </div>
