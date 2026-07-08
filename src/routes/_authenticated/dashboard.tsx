@@ -483,6 +483,17 @@ function ChartCard({
   );
 }
 
+function FornecedorTooltip({ active, payload }: TooltipProps<number, string>) {
+  if (!active || !payload || !payload.length) return null;
+  const p = payload[0].payload as { fornecedor: string; total: number };
+  return (
+    <div className="rounded-lg border bg-card px-3 py-2 shadow-sm text-xs max-w-[240px]">
+      <div className="font-medium break-words whitespace-normal">{p.fornecedor}</div>
+      <div className="text-muted-foreground mt-0.5">{p.total} devolução{p.total === 1 ? "" : "es"}</div>
+    </div>
+  );
+}
+
 function EmptyChart() {
   return (
     <div className="h-full grid place-items-center text-sm text-muted-foreground">
