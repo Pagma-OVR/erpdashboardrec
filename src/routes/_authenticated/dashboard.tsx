@@ -156,9 +156,17 @@ function Dashboard() {
   const canhotosPendentes = canhotos.filter((c) => c.status === "pendente");
   const pagamentosPendentes = pagamentos.filter((p) => p.status === "pendente");
   const devolucoesEmAndamento = notas.filter((n) => n.status && n.status !== "finalizada");
-  const processosPendentes =
-    canhotosPendentes.length + pagamentosPendentes.length + devolucoesEmAndamento.length;
-  const fornecedorTop = porFornecedor[0];
+  const atrasadasSemana = devolucoesEmAndamento.filter((n) => diasDesde(n.data_cadastro) > 7).length;
+  const fornecedorTopMes = Object.entries(
+    notas
+      .filter((n) => (n.data_cadastro ?? "").slice(0, 7) === mesStr)
+      .reduce<Record<string, number>>((acc, n) => {
+        acc[n.fornecedor] = (acc[n.fornecedor] ?? 0) + 1;
+        return acc;
+      }, {}),
+  )
+    .map(([fornecedor, total]) => ({ fornecedor, total }))
+    .sort((a, b) => b.total - a.total)[0];
 
   // "O que precisa da minha atenção hoje"
   type Atencao = {
