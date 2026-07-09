@@ -248,12 +248,11 @@ function Dashboard() {
         />
         <StatCard
           label="Valor em canhotos retidos"
-          value={valorCanhotosRetidos}
-          hint={valorCanhotosRetidos.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+          value={valorCanhotosRetidos.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+          hint="Total retido no momento"
           icon={DollarSign}
           accent="chart-4"
           loading={isLoading}
-          showRawValue={false}
         />
         <StatCard
           label="Canhoto mais antigo"
