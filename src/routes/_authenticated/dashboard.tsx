@@ -227,23 +227,38 @@ function Dashboard() {
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Notas hoje" value={notasHoje} icon={Calendar} accent="primary" loading={isLoading} />
+        <StatCard label="Notas hoje" value={notasHoje} hint="Emitidas hoje" icon={Calendar} accent="primary" loading={isLoading} />
         <StatCard label="Notas no mês" value={notasMes} icon={FileText} accent="chart-2" loading={isLoading} />
-        <StatCard label="Finalizadas no mês" value={finalizadasMes} icon={CheckCircle2} accent="chart-2" loading={isLoading} />
+        <StatCard label="Canhotos retidos" value={canhotosPendentes.length} icon={Receipt} accent="chart-3" loading={isLoading} />
         <StatCard
-          label="Em andamento"
-          value={devolucoesEmAndamento.length}
-          hint="Processos abertos"
+          label="Devoluções pendentes"
+          value={devolucoesPendentesCanhoto.length}
+          hint="Canhotos aguardando devolução"
           icon={RotateCcw}
           accent="chart-3"
           loading={isLoading}
         />
-        <StatCard label="Canhotos retidos" value={canhotosPendentes.length} icon={Receipt} accent="chart-3" loading={isLoading} />
-        <StatCard label="Pagamentos pendentes" value={pagamentosPendentes.length} icon={DollarSign} accent="chart-4" loading={isLoading} />
         <StatCard
-          label="Atrasadas > 7 dias"
-          value={atrasadasSemana}
-          hint="Processos parados"
+          label="Pagamentos pendentes"
+          value={pagamentosPendentesCanhoto.length}
+          hint="Canhotos aguardando pagamento"
+          icon={DollarSign}
+          accent="chart-4"
+          loading={isLoading}
+        />
+        <StatCard
+          label="Valor em canhotos retidos"
+          value={valorCanhotosRetidos}
+          hint={valorCanhotosRetidos.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+          icon={DollarSign}
+          accent="chart-4"
+          loading={isLoading}
+          showRawValue={false}
+        />
+        <StatCard
+          label="Canhoto mais antigo"
+          value={canhotoMaisAntigoDias}
+          hint={canhotoMaisAntigoDias > 0 ? "dias em aberto" : "sem pendências"}
           icon={AlertTriangle}
           accent="chart-3"
           loading={isLoading}
