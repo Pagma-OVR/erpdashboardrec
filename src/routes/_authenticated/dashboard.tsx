@@ -432,7 +432,7 @@ function StatCard({
   hint,
 }: {
   label: string;
-  value: number;
+  value: number | string;
   icon: React.ComponentType<{ className?: string }>;
   accent: "primary" | "chart-2" | "chart-3" | "chart-4";
   loading?: boolean;
