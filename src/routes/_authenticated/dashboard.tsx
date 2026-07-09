@@ -192,32 +192,16 @@ function Dashboard() {
     });
   });
 
-  pagamentosPendentes.forEach((p) => {
-    const venc = p.vencimento;
-    const vencido = !!(venc && venc < hojeStr);
-    const dias = venc ? diasDesde(venc) : 0;
+  pagamentosPendentesCanhoto.forEach((c) => {
+    const dias = diasDesde(c.data_retencao);
     atencao.push({
-      id: `pag-${p.id}`,
-      titulo: vencido ? "Pagamento vencido" : "Pagamento pendente",
-      subtitulo: venc ? `Vencimento ${formatDate(venc)}` : "Sem vencimento",
+      id: `pag-${c.id}`,
+      titulo: dias > 7 ? "Pagamento pendente há muito tempo" : "Pagamento pendente",
+      subtitulo: `${c.fornecedor} • retido ${formatDate(c.data_retencao)}`,
       dias,
-      prioridade: vencido ? "urgente" : "atencao",
+      prioridade: dias > 7 ? "urgente" : "atencao",
       href: "/canhotos",
     });
-  });
-
-  devolucoesEmAndamento.forEach((n) => {
-    const dias = diasDesde(n.data_cadastro);
-    if (dias > 7) {
-      atencao.push({
-        id: `nota-${n.id}`,
-        titulo: "Devolução sem movimentação",
-        subtitulo: `${n.fornecedor} • cadastrada ${formatDate(n.data_cadastro)}`,
-        dias,
-        prioridade: "urgente",
-        href: `/notas/${n.id}`,
-      });
-    }
   });
 
   // Ordena da mais antiga para a mais recente
