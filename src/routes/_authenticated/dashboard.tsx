@@ -4,7 +4,6 @@ import {
   FileText,
   Building2,
   RotateCcw,
-  TrendingUp,
   Plus,
   ArrowRight,
   Receipt,
@@ -157,9 +156,17 @@ function Dashboard() {
   const canhotosPendentes = canhotos.filter((c) => c.status === "pendente");
   const pagamentosPendentes = pagamentos.filter((p) => p.status === "pendente");
   const devolucoesEmAndamento = notas.filter((n) => n.status && n.status !== "finalizada");
-  const processosPendentes =
-    canhotosPendentes.length + pagamentosPendentes.length + devolucoesEmAndamento.length;
-  const fornecedorTop = porFornecedor[0];
+  const atrasadasSemana = devolucoesEmAndamento.filter((n) => diasDesde(n.data_cadastro) > 7).length;
+  const fornecedorTopMes = Object.entries(
+    notas
+      .filter((n) => (n.data_cadastro ?? "").slice(0, 7) === mesStr)
+      .reduce<Record<string, number>>((acc, n) => {
+        acc[n.fornecedor] = (acc[n.fornecedor] ?? 0) + 1;
+        return acc;
+      }, {}),
+  )
+    .map(([fornecedor, total]) => ({ fornecedor, total }))
+    .sort((a, b) => b.total - a.total)[0];
 
   // "O que precisa da minha atenção hoje"
   type Atencao = {
@@ -235,36 +242,31 @@ function Dashboard() {
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Total de notas" value={totalNotas} icon={FileText} accent="primary" loading={isLoading} />
-        <StatCard label="Fornecedores" value={totalFornecedores} icon={Building2} accent="chart-2" loading={isLoading} />
-        <StatCard label="Devoluções este mês" value={totalMesAtual} icon={RotateCcw} accent="chart-3" loading={isLoading} />
-        <StatCard
-          label="Média/mês (6m)"
-          value={Math.round(meses.reduce((a, b) => a + b.total, 0) / 6)}
-          icon={TrendingUp}
-          accent="chart-4"
-          loading={isLoading}
-        />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Notas hoje" value={notasHoje} icon={Calendar} accent="primary" loading={isLoading} />
         <StatCard label="Notas no mês" value={notasMes} icon={FileText} accent="chart-2" loading={isLoading} />
+        <StatCard label="Finalizadas no mês" value={finalizadasMes} icon={CheckCircle2} accent="chart-2" loading={isLoading} />
+        <StatCard
+          label="Em andamento"
+          value={devolucoesEmAndamento.length}
+          hint="Processos abertos"
+          icon={RotateCcw}
+          accent="chart-3"
+          loading={isLoading}
+        />
         <StatCard label="Canhotos retidos" value={canhotosPendentes.length} icon={Receipt} accent="chart-3" loading={isLoading} />
         <StatCard label="Pagamentos pendentes" value={pagamentosPendentes.length} icon={DollarSign} accent="chart-4" loading={isLoading} />
         <StatCard
-          label="Processos pendentes"
-          value={processosPendentes}
-          hint="Canhotos + pagamentos + devoluções"
+          label="Atrasadas > 7 dias"
+          value={atrasadasSemana}
+          hint="Processos parados"
           icon={AlertTriangle}
           accent="chart-3"
           loading={isLoading}
         />
-        <StatCard label="Finalizadas no mês" value={finalizadasMes} icon={CheckCircle2} accent="chart-2" loading={isLoading} />
         <StatCard
-          label="Fornecedor com + ocorrências"
-          value={fornecedorTop?.total ?? 0}
-          hint={fornecedorTop?.fornecedor}
+          label="Fornecedor top do mês"
+          value={fornecedorTopMes?.total ?? 0}
+          hint={fornecedorTopMes?.fornecedor ?? "—"}
           icon={Building2}
           accent="primary"
           loading={isLoading}
