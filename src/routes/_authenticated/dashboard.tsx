@@ -148,15 +148,16 @@ function Dashboard() {
   // Indicadores operacionais
   const hojeStr = new Date().toISOString().slice(0, 10);
   const mesStr = hojeStr.slice(0, 7);
-  const notasHoje = notas.filter((n) => (n.data_cadastro ?? "").slice(0, 10) === hojeStr).length;
+  const notasHoje = notas.filter((n) => (n.data_emissao ?? "").slice(0, 10) === hojeStr).length;
   const notasMes = notas.filter((n) => (n.data_cadastro ?? "").slice(0, 7) === mesStr).length;
-  const finalizadasMes = notas.filter(
-    (n) => n.status === "finalizada" && (n.finalizada_em ?? "").slice(0, 7) === mesStr,
-  ).length;
   const canhotosPendentes = canhotos.filter((c) => c.status === "pendente");
-  const pagamentosPendentes = pagamentos.filter((p) => p.status === "pendente");
-  const devolucoesEmAndamento = notas.filter((n) => n.status && n.status !== "finalizada");
-  const atrasadasSemana = devolucoesEmAndamento.filter((n) => diasDesde(n.data_cadastro) > 7).length;
+  const pagamentosPendentesCanhoto = canhotosPendentes.filter((c) => c.pagamento_pendente);
+  const devolucoesPendentesCanhoto = canhotosPendentes.filter((c) => c.devolucao_pendente);
+  const valorCanhotosRetidos = canhotosPendentes.reduce((acc, c) => acc + (Number(c.valor) || 0), 0);
+  const canhotoMaisAntigoDias = canhotosPendentes.reduce(
+    (max, c) => Math.max(max, diasDesde(c.data_retencao)),
+    0,
+  );
   const fornecedorTopMes = Object.entries(
     notas
       .filter((n) => (n.data_cadastro ?? "").slice(0, 7) === mesStr)
