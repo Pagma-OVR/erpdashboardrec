@@ -4,7 +4,6 @@ import {
   FileText,
   Building2,
   RotateCcw,
-  TrendingUp,
   Plus,
   ArrowRight,
   Receipt,
