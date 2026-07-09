@@ -148,15 +148,16 @@ function Dashboard() {
   // Indicadores operacionais
   const hojeStr = new Date().toISOString().slice(0, 10);
   const mesStr = hojeStr.slice(0, 7);
-  const notasHoje = notas.filter((n) => (n.data_cadastro ?? "").slice(0, 10) === hojeStr).length;
+  const notasHoje = notas.filter((n) => (n.data_emissao ?? "").slice(0, 10) === hojeStr).length;
   const notasMes = notas.filter((n) => (n.data_cadastro ?? "").slice(0, 7) === mesStr).length;
-  const finalizadasMes = notas.filter(
-    (n) => n.status === "finalizada" && (n.finalizada_em ?? "").slice(0, 7) === mesStr,
-  ).length;
   const canhotosPendentes = canhotos.filter((c) => c.status === "pendente");
-  const pagamentosPendentes = pagamentos.filter((p) => p.status === "pendente");
-  const devolucoesEmAndamento = notas.filter((n) => n.status && n.status !== "finalizada");
-  const atrasadasSemana = devolucoesEmAndamento.filter((n) => diasDesde(n.data_cadastro) > 7).length;
+  const pagamentosPendentesCanhoto = canhotosPendentes.filter((c) => c.pagamento_pendente);
+  const devolucoesPendentesCanhoto = canhotosPendentes.filter((c) => c.devolucao_pendente);
+  const valorCanhotosRetidos = canhotosPendentes.reduce((acc, c) => acc + (Number(c.valor) || 0), 0);
+  const canhotoMaisAntigoDias = canhotosPendentes.reduce(
+    (max, c) => Math.max(max, diasDesde(c.data_retencao)),
+    0,
+  );
   const fornecedorTopMes = Object.entries(
     notas
       .filter((n) => (n.data_cadastro ?? "").slice(0, 7) === mesStr)
@@ -191,32 +192,16 @@ function Dashboard() {
     });
   });
 
-  pagamentosPendentes.forEach((p) => {
-    const venc = p.vencimento;
-    const vencido = !!(venc && venc < hojeStr);
-    const dias = venc ? diasDesde(venc) : 0;
+  pagamentosPendentesCanhoto.forEach((c) => {
+    const dias = diasDesde(c.data_retencao);
     atencao.push({
-      id: `pag-${p.id}`,
-      titulo: vencido ? "Pagamento vencido" : "Pagamento pendente",
-      subtitulo: venc ? `Vencimento ${formatDate(venc)}` : "Sem vencimento",
+      id: `pag-${c.id}`,
+      titulo: dias > 7 ? "Pagamento pendente há muito tempo" : "Pagamento pendente",
+      subtitulo: `${c.fornecedor} • retido ${formatDate(c.data_retencao)}`,
       dias,
-      prioridade: vencido ? "urgente" : "atencao",
+      prioridade: dias > 7 ? "urgente" : "atencao",
       href: "/canhotos",
     });
-  });
-
-  devolucoesEmAndamento.forEach((n) => {
-    const dias = diasDesde(n.data_cadastro);
-    if (dias > 7) {
-      atencao.push({
-        id: `nota-${n.id}`,
-        titulo: "Devolução sem movimentação",
-        subtitulo: `${n.fornecedor} • cadastrada ${formatDate(n.data_cadastro)}`,
-        dias,
-        prioridade: "urgente",
-        href: `/notas/${n.id}`,
-      });
-    }
   });
 
   // Ordena da mais antiga para a mais recente
@@ -242,23 +227,37 @@ function Dashboard() {
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Notas hoje" value={notasHoje} icon={Calendar} accent="primary" loading={isLoading} />
+        <StatCard label="Notas hoje" value={notasHoje} hint="Emitidas hoje" icon={Calendar} accent="primary" loading={isLoading} />
         <StatCard label="Notas no mês" value={notasMes} icon={FileText} accent="chart-2" loading={isLoading} />
-        <StatCard label="Finalizadas no mês" value={finalizadasMes} icon={CheckCircle2} accent="chart-2" loading={isLoading} />
+        <StatCard label="Canhotos retidos" value={canhotosPendentes.length} icon={Receipt} accent="chart-3" loading={isLoading} />
         <StatCard
-          label="Em andamento"
-          value={devolucoesEmAndamento.length}
-          hint="Processos abertos"
+          label="Devoluções pendentes"
+          value={devolucoesPendentesCanhoto.length}
+          hint="Canhotos aguardando devolução"
           icon={RotateCcw}
           accent="chart-3"
           loading={isLoading}
         />
-        <StatCard label="Canhotos retidos" value={canhotosPendentes.length} icon={Receipt} accent="chart-3" loading={isLoading} />
-        <StatCard label="Pagamentos pendentes" value={pagamentosPendentes.length} icon={DollarSign} accent="chart-4" loading={isLoading} />
         <StatCard
-          label="Atrasadas > 7 dias"
-          value={atrasadasSemana}
-          hint="Processos parados"
+          label="Pagamentos pendentes"
+          value={pagamentosPendentesCanhoto.length}
+          hint="Canhotos aguardando pagamento"
+          icon={DollarSign}
+          accent="chart-4"
+          loading={isLoading}
+        />
+        <StatCard
+          label="Valor em canhotos retidos"
+          value={valorCanhotosRetidos.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+          hint="Total retido no momento"
+          icon={DollarSign}
+          accent="chart-4"
+          loading={isLoading}
+        />
+        <StatCard
+          label="Canhoto mais antigo"
+          value={canhotoMaisAntigoDias}
+          hint={canhotoMaisAntigoDias > 0 ? "dias em aberto" : "sem pendências"}
           icon={AlertTriangle}
           accent="chart-3"
           loading={isLoading}
@@ -432,7 +431,7 @@ function StatCard({
   hint,
 }: {
   label: string;
-  value: number;
+  value: number | string;
   icon: React.ComponentType<{ className?: string }>;
   accent: "primary" | "chart-2" | "chart-3" | "chart-4";
   loading?: boolean;
