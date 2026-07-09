@@ -178,30 +178,23 @@ function Dashboard() {
     prioridade: "urgente" | "atencao";
     href: string;
   };
-  const atencao: Atencao[] = [];
-
-  canhotosPendentes.forEach((c) => {
+  const atencao: Atencao[] = canhotosPendentes.map((c) => {
     const dias = diasDesde(c.data_retencao);
-    atencao.push({
+    const pendencias: string[] = [];
+    if (c.devolucao_pendente) pendencias.push("devolução");
+    if (c.pagamento_pendente) pendencias.push("pagamento");
+    const motivo =
+      pendencias.length === 0
+        ? "Canhoto retido"
+        : `Aguardando ${pendencias.join(" e ")}`;
+    return {
       id: `canhoto-${c.id}`,
-      titulo: dias > 7 ? "Canhoto retido" : "Canhoto pendente",
+      titulo: motivo,
       subtitulo: `${c.fornecedor} • retido ${formatDate(c.data_retencao)}`,
       dias,
       prioridade: dias > 7 ? "urgente" : "atencao",
       href: "/canhotos",
-    });
-  });
-
-  pagamentosPendentesCanhoto.forEach((c) => {
-    const dias = diasDesde(c.data_retencao);
-    atencao.push({
-      id: `pag-${c.id}`,
-      titulo: dias > 7 ? "Pagamento pendente há muito tempo" : "Pagamento pendente",
-      subtitulo: `${c.fornecedor} • retido ${formatDate(c.data_retencao)}`,
-      dias,
-      prioridade: dias > 7 ? "urgente" : "atencao",
-      href: "/canhotos",
-    });
+    };
   });
 
   // Ordena da mais antiga para a mais recente
