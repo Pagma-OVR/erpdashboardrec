@@ -18,6 +18,7 @@ import { Route as AuthenticatedCanhotosRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedNotasIndexRouteImport } from './routes/_authenticated/notas.index'
 import { Route as AuthenticatedAvariasIndexRouteImport } from './routes/_authenticated/avarias.index'
 import { Route as AuthenticatedNotasNovaRouteImport } from './routes/_authenticated/notas.nova'
+import { Route as AuthenticatedAvariasNovaRouteImport } from './routes/_authenticated/avarias.nova'
 import { Route as AuthenticatedNotasIdIndexRouteImport } from './routes/_authenticated/notas.$id.index'
 import { Route as AuthenticatedNotasIdEditarRouteImport } from './routes/_authenticated/notas.$id.editar'
 
@@ -66,6 +67,12 @@ const AuthenticatedNotasNovaRoute = AuthenticatedNotasNovaRouteImport.update({
   path: '/notas/nova',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAvariasNovaRoute =
+  AuthenticatedAvariasNovaRouteImport.update({
+    id: '/avarias/nova',
+    path: '/avarias/nova',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedNotasIdIndexRoute =
   AuthenticatedNotasIdIndexRouteImport.update({
     id: '/notas/$id/',
@@ -85,6 +92,7 @@ export interface FileRoutesByFullPath {
   '/canhotos': typeof AuthenticatedCanhotosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/avarias/nova': typeof AuthenticatedAvariasNovaRoute
   '/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/avarias/': typeof AuthenticatedAvariasIndexRoute
   '/notas/': typeof AuthenticatedNotasIndexRoute
@@ -97,6 +105,7 @@ export interface FileRoutesByTo {
   '/canhotos': typeof AuthenticatedCanhotosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/avarias/nova': typeof AuthenticatedAvariasNovaRoute
   '/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/avarias': typeof AuthenticatedAvariasIndexRoute
   '/notas': typeof AuthenticatedNotasIndexRoute
@@ -111,6 +120,7 @@ export interface FileRoutesById {
   '/_authenticated/canhotos': typeof AuthenticatedCanhotosRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
+  '/_authenticated/avarias/nova': typeof AuthenticatedAvariasNovaRoute
   '/_authenticated/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/_authenticated/avarias/': typeof AuthenticatedAvariasIndexRoute
   '/_authenticated/notas/': typeof AuthenticatedNotasIndexRoute
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
     | '/canhotos'
     | '/dashboard'
     | '/perfil'
+    | '/avarias/nova'
     | '/notas/nova'
     | '/avarias/'
     | '/notas/'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
     | '/canhotos'
     | '/dashboard'
     | '/perfil'
+    | '/avarias/nova'
     | '/notas/nova'
     | '/avarias'
     | '/notas'
@@ -150,6 +162,7 @@ export interface FileRouteTypes {
     | '/_authenticated/canhotos'
     | '/_authenticated/dashboard'
     | '/_authenticated/perfil'
+    | '/_authenticated/avarias/nova'
     | '/_authenticated/notas/nova'
     | '/_authenticated/avarias/'
     | '/_authenticated/notas/'
@@ -228,6 +241,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNotasNovaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/avarias/nova': {
+      id: '/_authenticated/avarias/nova'
+      path: '/avarias/nova'
+      fullPath: '/avarias/nova'
+      preLoaderRoute: typeof AuthenticatedAvariasNovaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/notas/$id/': {
       id: '/_authenticated/notas/$id/'
       path: '/notas/$id'
@@ -249,6 +269,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCanhotosRoute: typeof AuthenticatedCanhotosRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
+  AuthenticatedAvariasNovaRoute: typeof AuthenticatedAvariasNovaRoute
   AuthenticatedNotasNovaRoute: typeof AuthenticatedNotasNovaRoute
   AuthenticatedAvariasIndexRoute: typeof AuthenticatedAvariasIndexRoute
   AuthenticatedNotasIndexRoute: typeof AuthenticatedNotasIndexRoute
@@ -260,6 +281,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCanhotosRoute: AuthenticatedCanhotosRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
+  AuthenticatedAvariasNovaRoute: AuthenticatedAvariasNovaRoute,
   AuthenticatedNotasNovaRoute: AuthenticatedNotasNovaRoute,
   AuthenticatedAvariasIndexRoute: AuthenticatedAvariasIndexRoute,
   AuthenticatedNotasIndexRoute: AuthenticatedNotasIndexRoute,
