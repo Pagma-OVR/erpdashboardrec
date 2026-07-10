@@ -58,6 +58,183 @@ export type Database = {
           },
         ]
       }
+      avaria_fotos: {
+        Row: {
+          avaria_id: string
+          created_at: string
+          criado_por: string
+          id: string
+          nome: string
+          path: string
+        }
+        Insert: {
+          avaria_id: string
+          created_at?: string
+          criado_por: string
+          id?: string
+          nome: string
+          path: string
+        }
+        Update: {
+          avaria_id?: string
+          created_at?: string
+          criado_por?: string
+          id?: string
+          nome?: string
+          path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "avaria_fotos_avaria_id_fkey"
+            columns: ["avaria_id"]
+            isOneToOne: false
+            referencedRelation: "avarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      avaria_historico: {
+        Row: {
+          acao: string
+          avaria_id: string
+          campo: string | null
+          created_at: string
+          criado_por: string
+          id: string
+          valor_anterior: string | null
+          valor_novo: string | null
+        }
+        Insert: {
+          acao: string
+          avaria_id: string
+          campo?: string | null
+          created_at?: string
+          criado_por: string
+          id?: string
+          valor_anterior?: string | null
+          valor_novo?: string | null
+        }
+        Update: {
+          acao?: string
+          avaria_id?: string
+          campo?: string | null
+          created_at?: string
+          criado_por?: string
+          id?: string
+          valor_anterior?: string | null
+          valor_novo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "avaria_historico_avaria_id_fkey"
+            columns: ["avaria_id"]
+            isOneToOne: false
+            referencedRelation: "avarias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      avarias: {
+        Row: {
+          canhoto_id: string | null
+          codigo: string | null
+          created_at: string
+          criado_por: string
+          data_registro: string
+          finalizada_em: string | null
+          fornecedor: string
+          fornecedor_id: string | null
+          id: string
+          motivo: string | null
+          nota_id: string | null
+          observacoes: string | null
+          origem: Database["public"]["Enums"]["avaria_origem"]
+          pagamento_id: string | null
+          produto: string
+          quantidade_aproveitavel: number
+          quantidade_descarte: number
+          quantidade_total: number
+          responsavel: string | null
+          status: Database["public"]["Enums"]["avaria_status"]
+          updated_at: string
+        }
+        Insert: {
+          canhoto_id?: string | null
+          codigo?: string | null
+          created_at?: string
+          criado_por: string
+          data_registro?: string
+          finalizada_em?: string | null
+          fornecedor: string
+          fornecedor_id?: string | null
+          id?: string
+          motivo?: string | null
+          nota_id?: string | null
+          observacoes?: string | null
+          origem?: Database["public"]["Enums"]["avaria_origem"]
+          pagamento_id?: string | null
+          produto: string
+          quantidade_aproveitavel?: number
+          quantidade_descarte?: number
+          quantidade_total?: number
+          responsavel?: string | null
+          status?: Database["public"]["Enums"]["avaria_status"]
+          updated_at?: string
+        }
+        Update: {
+          canhoto_id?: string | null
+          codigo?: string | null
+          created_at?: string
+          criado_por?: string
+          data_registro?: string
+          finalizada_em?: string | null
+          fornecedor?: string
+          fornecedor_id?: string | null
+          id?: string
+          motivo?: string | null
+          nota_id?: string | null
+          observacoes?: string | null
+          origem?: Database["public"]["Enums"]["avaria_origem"]
+          pagamento_id?: string | null
+          produto?: string
+          quantidade_aproveitavel?: number
+          quantidade_descarte?: number
+          quantidade_total?: number
+          responsavel?: string | null
+          status?: Database["public"]["Enums"]["avaria_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "avarias_canhoto_id_fkey"
+            columns: ["canhoto_id"]
+            isOneToOne: false
+            referencedRelation: "canhotos_retidos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "avarias_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "avarias_nota_id_fkey"
+            columns: ["nota_id"]
+            isOneToOne: false
+            referencedRelation: "notas_fiscais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "avarias_pagamento_id_fkey"
+            columns: ["pagamento_id"]
+            isOneToOne: false
+            referencedRelation: "pagamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       canhotos_retidos: {
         Row: {
           created_at: string
@@ -622,6 +799,14 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "gestor" | "operador"
+      avaria_origem: "cd" | "loja" | "fornecedor" | "transporte" | "outro"
+      avaria_status:
+        | "aguardando_analise"
+        | "separado"
+        | "aguardando_devolucao"
+        | "devolvido"
+        | "descartado"
+        | "finalizado"
       nota_prioridade: "baixa" | "media" | "alta" | "urgente"
       nota_status:
         | "cadastrada"
@@ -760,6 +945,15 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "gestor", "operador"],
+      avaria_origem: ["cd", "loja", "fornecedor", "transporte", "outro"],
+      avaria_status: [
+        "aguardando_analise",
+        "separado",
+        "aguardando_devolucao",
+        "devolvido",
+        "descartado",
+        "finalizado",
+      ],
       nota_prioridade: ["baixa", "media", "alta", "urgente"],
       nota_status: [
         "cadastrada",
