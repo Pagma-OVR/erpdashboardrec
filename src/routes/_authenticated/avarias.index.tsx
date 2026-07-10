@@ -37,7 +37,7 @@ import {
 import { listarFornecedores, normalizarFornecedor, normalizeSearch } from "@/lib/notas";
 import { formatDate } from "@/services/format";
 
-export const Route = createFileRoute("/_authenticated/avarias")({
+export const Route = createFileRoute("/_authenticated/avarias/")({
   head: () => ({
     meta: [
       { title: "Troca e Avaria — NotaFiscal" },
