@@ -1,0 +1,398 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  PackageX,
+  Plus,
+  Loader2,
+  Search,
+  AlertTriangle,
+  Clock,
+  Trash,
+  RotateCcw,
+  CheckCircle2,
+  ArrowRight,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  listar,
+  STATUS_LABEL,
+  STATUS_ORDER,
+  ORIGEM_LABEL,
+  ORIGEM_ORDER,
+  diasDesde,
+  type Avaria,
+  type AvariaStatus,
+  type AvariaOrigem,
+} from "@/services/avarias.service";
+import { listarFornecedores, normalizarFornecedor, normalizeSearch } from "@/lib/notas";
+import { formatDate } from "@/services/format";
+
+export const Route = createFileRoute("/_authenticated/avarias")({
+  head: () => ({
+    meta: [
+      { title: "Troca e Avaria — NotaFiscal" },
+      {
+        name: "description",
+        content: "Controle de produtos avariados: origem, destino e situação de cada item.",
+      },
+    ],
+  }),
+  component: AvariasPage,
+});
+
+function statusBadgeClasses(s: AvariaStatus): string {
+  switch (s) {
+    case "aguardando_analise":
+      return "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200";
+    case "separado":
+      return "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200";
+    case "aguardando_devolucao":
+      return "bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-200";
+    case "devolvido":
+      return "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200";
+    case "descartado":
+      return "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200";
+    case "finalizado":
+      return "bg-muted text-muted-foreground";
+  }
+}
+
+function AvariasPage() {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"todos" | AvariaStatus>("todos");
+  const [origemFilter, setOrigemFilter] = useState<"todos" | AvariaOrigem>("todos");
+  const [fornecedorFilter, setFornecedorFilter] = useState<string>("todos");
+  const [periodo, setPeriodo] = useState<"todos" | "7" | "30" | "90">("todos");
+
+  const { data: avarias = [], isLoading } = useQuery<Avaria[]>({
+    queryKey: ["avarias"],
+    queryFn: listar,
+  });
+
+  const { data: fornecedores = [] } = useQuery({
+    queryKey: ["fornecedores"],
+    queryFn: listarFornecedores,
+    staleTime: 60_000,
+  });
+
+  const stats = useMemo(() => {
+    const mesAtual = new Date();
+    const inicioMes = new Date(mesAtual.getFullYear(), mesAtual.getMonth(), 1).getTime();
+    const noMes = (iso: string | null) =>
+      iso ? new Date(iso).getTime() >= inicioMes : false;
+    const abertas = avarias.filter((a) => a.status !== "finalizado");
+    return {
+      aguardando: avarias.filter((a) => a.status === "aguardando_analise").length,
+      aguardandoDev: avarias.filter((a) => a.status === "aguardando_devolucao").length,
+      descartadasMes: avarias.filter(
+        (a) => a.status === "descartado" && noMes(a.finalizada_em ?? a.updated_at),
+      ).length,
+      devolvidasMes: avarias.filter(
+        (a) => a.status === "devolvido" && noMes(a.finalizada_em ?? a.updated_at),
+      ).length,
+      itensArmazenados: abertas.reduce(
+        (acc, a) => acc + Number(a.quantidade_aproveitavel ?? 0) + Number(a.quantidade_descarte ?? 0),
+        0,
+      ),
+    };
+  }, [avarias]);
+
+  const atencao = useMemo(() => {
+    return avarias
+      .filter(
+        (a) =>
+          a.status === "aguardando_analise" ||
+          a.status === "aguardando_devolucao" ||
+          a.status === "separado",
+      )
+      .map((a) => ({ ...a, dias: diasDesde(a.data_registro) }))
+      .sort((a, b) => b.dias - a.dias)
+      .slice(0, 8);
+  }, [avarias]);
+
+  const filtered = useMemo(() => {
+    const q = normalizeSearch(search);
+    const limitDays =
+      periodo === "todos" ? null : periodo === "7" ? 7 : periodo === "30" ? 30 : 90;
+    const fornKey = fornecedorFilter !== "todos" ? normalizarFornecedor(fornecedorFilter) : "";
+    return avarias.filter((a) => {
+      if (statusFilter !== "todos" && a.status !== statusFilter) return false;
+      if (origemFilter !== "todos" && a.origem !== origemFilter) return false;
+      if (fornKey && normalizarFornecedor(a.fornecedor) !== fornKey) return false;
+      if (limitDays != null && diasDesde(a.data_registro) > limitDays) return false;
+      if (!q) return true;
+      const hay = [a.produto, a.fornecedor, a.codigo, a.motivo, a.observacoes, a.responsavel]
+        .map(normalizeSearch)
+        .join(" ");
+      return hay.includes(q);
+    });
+  }, [avarias, search, statusFilter, origemFilter, fornecedorFilter, periodo]);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
+            <PackageX className="h-7 w-7 text-primary" /> Troca e Avaria
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Controle de produtos avariados — origem, destino e situação de cada item.
+          </p>
+        </div>
+        <Button asChild size="lg">
+          <Link to="/avarias/nova">
+            <Plus className="h-4 w-4 mr-2" /> Nova avaria
+          </Link>
+        </Button>
+      </div>
+
+      {/* Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <StatCard label="Aguardando análise" value={stats.aguardando} icon={Clock} tone="warn" />
+        <StatCard
+          label="Aguardando devolução"
+          value={stats.aguardandoDev}
+          icon={RotateCcw}
+          tone="info"
+        />
+        <StatCard
+          label="Devolvidos no mês"
+          value={stats.devolvidasMes}
+          icon={CheckCircle2}
+          tone="ok"
+        />
+        <StatCard label="Descartados no mês" value={stats.descartadasMes} icon={Trash} tone="warn" />
+        <StatCard
+          label="Itens armazenados"
+          value={stats.itensArmazenados.toLocaleString("pt-BR")}
+          icon={PackageX}
+        />
+      </div>
+
+      {/* Necessitam atenção */}
+      <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-sm">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-semibold flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-amber-600" /> Necessitam atenção
+          </h2>
+          <span className="text-xs text-muted-foreground">
+            {atencao.length} {atencao.length === 1 ? "registro" : "registros"}
+          </span>
+        </div>
+        {atencao.length === 0 ? (
+          <div className="py-6 text-center text-sm text-muted-foreground">
+            Nenhum item aguardando ação. 🎉
+          </div>
+        ) : (
+          <ul className="divide-y">
+            {atencao.map((a) => (
+              <li key={a.id} className="py-2.5 flex items-center gap-3">
+                <span
+                  className={`text-[10px] font-medium px-2 py-0.5 rounded ${statusBadgeClasses(a.status)}`}
+                >
+                  {STATUS_LABEL[a.status]}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium truncate">{a.produto}</div>
+                  <div className="text-xs text-muted-foreground truncate">
+                    {a.fornecedor} • {ORIGEM_LABEL[a.origem]}
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div
+                    className={`text-xs font-semibold ${a.dias > 7 ? "text-destructive" : "text-muted-foreground"}`}
+                  >
+                    {a.dias === 0 ? "hoje" : `há ${a.dias}d`}
+                  </div>
+                  <Link
+                    to="/avarias/$id"
+                    params={{ id: a.id }}
+                    className="text-[11px] text-primary hover:underline inline-flex items-center gap-0.5"
+                  >
+                    abrir <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* Filtros + lista */}
+      <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+        <div className="grid gap-3 md:grid-cols-5">
+          <div className="relative md:col-span-2">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar produto, fornecedor, código…"
+              className="pl-9"
+            />
+          </div>
+          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
+            <SelectTrigger>
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos os status</SelectItem>
+              {STATUS_ORDER.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {STATUS_LABEL[s]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={origemFilter} onValueChange={(v) => setOrigemFilter(v as typeof origemFilter)}>
+            <SelectTrigger>
+              <SelectValue placeholder="Origem" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todas as origens</SelectItem>
+              {ORIGEM_ORDER.map((o) => (
+                <SelectItem key={o} value={o}>
+                  {ORIGEM_LABEL[o]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={periodo} onValueChange={(v) => setPeriodo(v as typeof periodo)}>
+            <SelectTrigger>
+              <SelectValue placeholder="Período" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Qualquer período</SelectItem>
+              <SelectItem value="7">Últimos 7 dias</SelectItem>
+              <SelectItem value="30">Últimos 30 dias</SelectItem>
+              <SelectItem value="90">Últimos 90 dias</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={fornecedorFilter} onValueChange={setFornecedorFilter}>
+            <SelectTrigger className="md:col-span-2">
+              <SelectValue placeholder="Fornecedor" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos os fornecedores</SelectItem>
+              {fornecedores.map((f) => (
+                <SelectItem key={f} value={f}>
+                  {f}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {isLoading ? (
+          <div className="py-12 text-center text-muted-foreground">
+            <Loader2 className="h-6 w-6 mx-auto animate-spin" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="py-12 text-center text-muted-foreground">
+            <PackageX className="h-10 w-10 mx-auto opacity-40 mb-2" />
+            <p>Nenhuma avaria encontrada.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto -mx-4 sm:mx-0">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left border-b text-muted-foreground text-xs uppercase">
+                  <th className="py-2 px-3 font-medium">Data</th>
+                  <th className="py-2 px-3 font-medium">Produto</th>
+                  <th className="py-2 px-3 font-medium">Fornecedor</th>
+                  <th className="py-2 px-3 font-medium text-right">Qtd.</th>
+                  <th className="py-2 px-3 font-medium">Origem</th>
+                  <th className="py-2 px-3 font-medium">Status</th>
+                  <th className="py-2 px-3 font-medium">Responsável</th>
+                  <th className="py-2 px-3 font-medium text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((a) => (
+                  <tr key={a.id} className="border-b last:border-0 hover:bg-muted/30">
+                    <td className="py-3 px-3 text-muted-foreground whitespace-nowrap">
+                      {formatDate(a.data_registro)}
+                    </td>
+                    <td className="py-3 px-3 font-medium">
+                      <div className="truncate max-w-[220px]" title={a.produto}>
+                        {a.produto}
+                      </div>
+                      {a.codigo && (
+                        <div className="text-[11px] text-muted-foreground">#{a.codigo}</div>
+                      )}
+                    </td>
+                    <td className="py-3 px-3 text-muted-foreground truncate max-w-[180px]" title={a.fornecedor}>
+                      {a.fornecedor}
+                    </td>
+                    <td className="py-3 px-3 text-right tabular-nums">
+                      {Number(a.quantidade_total).toLocaleString("pt-BR")}
+                    </td>
+                    <td className="py-3 px-3 text-xs text-muted-foreground">
+                      {ORIGEM_LABEL[a.origem]}
+                    </td>
+                    <td className="py-3 px-3">
+                      <span
+                        className={`inline-block text-[10px] font-medium px-2 py-0.5 rounded ${statusBadgeClasses(a.status)}`}
+                      >
+                        {STATUS_LABEL[a.status]}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 text-xs text-muted-foreground">
+                      {a.responsavel ?? "—"}
+                    </td>
+                    <td className="py-3 px-3 text-right">
+                      <Button asChild size="sm" variant="ghost">
+                        <Link to="/avarias/$id" params={{ id: a.id }}>
+                          Abrir <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                        </Link>
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  icon: Icon,
+  tone,
+}: {
+  label: string;
+  value: number | string;
+  icon: React.ComponentType<{ className?: string }>;
+  tone?: "warn" | "info" | "ok";
+}) {
+  const toneClass =
+    tone === "warn"
+      ? "text-amber-600"
+      : tone === "info"
+        ? "text-primary"
+        : tone === "ok"
+          ? "text-emerald-600"
+          : "text-foreground";
+  return (
+    <div className="rounded-xl border bg-card p-5 shadow-sm">
+      <div className="flex items-start justify-between">
+        <div className="text-xs uppercase font-medium text-muted-foreground">{label}</div>
+        <Icon className={`h-4 w-4 ${toneClass}`} />
+      </div>
+      <div className={`text-3xl font-bold mt-1 ${toneClass}`}>{value}</div>
+    </div>
+  );
+}
