@@ -41,6 +41,7 @@ import {
   obter,
   atualizar,
   alterarStatus,
+  alterarDestino,
   remover,
   listarFotos,
   adicionarFoto,
@@ -49,15 +50,21 @@ import {
   listarHistorico,
   STATUS_LABEL,
   STATUS_ORDER,
+  DESTINO_LABEL,
+  DESTINO_ORDER,
   ORIGEM_LABEL,
   ORIGEM_ORDER,
+  diasEmAberto,
+  diasUltimaMovimentacao,
   type Avaria,
   type AvariaOrigem,
   type AvariaStatus,
+  type AvariaDestino,
   type AvariaFoto,
 } from "@/services/avarias.service";
 import { listarFornecedores, normalizarFornecedor } from "@/lib/notas";
 import { formatDateTime } from "@/services/format";
+
 
 export const Route = createFileRoute("/_authenticated/avarias/$id")({
   head: () => ({ meta: [{ title: "Avaria — NotaFiscal" }] }),
