@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.registrar_historico_avaria() FROM PUBLIC, anon, authenticated;
