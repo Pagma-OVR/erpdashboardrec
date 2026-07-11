@@ -304,30 +304,62 @@ function AvariaDetailPage() {
         </div>
       </div>
 
-      {/* Status rápido */}
-      <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-sm">
-        <div className="flex flex-wrap items-center gap-3 justify-between">
-          <div>
-            <Label className="text-xs uppercase text-muted-foreground">Situação atual</Label>
-            <div className="text-lg font-semibold mt-0.5">{STATUS_LABEL[view.status]}</div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Label className="text-xs">Alterar para:</Label>
+      {/* Situação, destino e tempo */}
+      <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <Label className="text-xs uppercase text-muted-foreground">Status</Label>
+              <div className="text-lg font-semibold mt-0.5">{STATUS_LABEL[view.status]}</div>
+            </div>
             <Select value={view.status} onValueChange={(v) => onChangeStatus(v as AvariaStatus)}>
-              <SelectTrigger className="w-[220px]">
-                <SelectValue />
-              </SelectTrigger>
+              <SelectTrigger className="w-[210px]"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {STATUS_ORDER.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {STATUS_LABEL[s]}
-                  </SelectItem>
+                  <SelectItem key={s} value={s}>{STATUS_LABEL[s]}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <Label className="text-xs uppercase text-muted-foreground">Destino previsto</Label>
+              <div className="text-lg font-semibold mt-0.5">{DESTINO_LABEL[view.destino_previsto]}</div>
+            </div>
+            <Select value={view.destino_previsto} onValueChange={(v) => onChangeDestino(v as AvariaDestino)}>
+              <SelectTrigger className="w-[210px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {DESTINO_ORDER.map((d) => (
+                  <SelectItem key={d} value={d}>{DESTINO_LABEL[d]}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
         </div>
+        <div className="grid gap-3 sm:grid-cols-3 rounded-lg border bg-muted/30 p-3 text-sm">
+          <div>
+            <div className="text-xs uppercase text-muted-foreground">Dias em aberto</div>
+            <div className={`text-lg font-semibold ${diasEmAberto(view) > 7 && view.status !== "finalizado" ? "text-destructive" : ""}`}>
+              {view.status === "finalizado" ? "—" : `${diasEmAberto(view)}d`}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs uppercase text-muted-foreground">Última movimentação</div>
+            <div className="text-sm font-medium mt-1">
+              há {diasUltimaMovimentacao(view)}d ({formatDateTime(view.ultima_movimentacao ?? view.updated_at)})
+            </div>
+          </div>
+          <div>
+            <div className="text-xs uppercase text-muted-foreground">SKU / EAN</div>
+            <div className="text-sm mt-1">
+              {view.sku && <div>SKU {view.sku}</div>}
+              {view.ean && <div className="text-xs text-muted-foreground">EAN {view.ean}</div>}
+              {!view.sku && !view.ean && "—"}
+            </div>
+          </div>
+        </div>
       </div>
+
 
       {/* Detalhes */}
       <div className="rounded-xl border bg-card p-4 sm:p-6 shadow-sm space-y-5">
