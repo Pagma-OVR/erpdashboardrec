@@ -19,6 +19,7 @@ import { Route as AuthenticatedNotasIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedCatalogoIndexRouteImport } from './routes/_authenticated/catalogo.index'
 import { Route as AuthenticatedAvariasIndexRouteImport } from './routes/_authenticated/avarias.index'
 import { Route as AuthenticatedNotasNovaRouteImport } from './routes/_authenticated/notas.nova'
+import { Route as AuthenticatedCatalogoSincronizarRouteImport } from './routes/_authenticated/catalogo.sincronizar'
 import { Route as AuthenticatedCatalogoIdRouteImport } from './routes/_authenticated/catalogo.$id'
 import { Route as AuthenticatedAvariasNovaRouteImport } from './routes/_authenticated/avarias.nova'
 import { Route as AuthenticatedAvariasIdRouteImport } from './routes/_authenticated/avarias.$id'
@@ -76,6 +77,12 @@ const AuthenticatedNotasNovaRoute = AuthenticatedNotasNovaRouteImport.update({
   path: '/notas/nova',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCatalogoSincronizarRoute =
+  AuthenticatedCatalogoSincronizarRouteImport.update({
+    id: '/catalogo/sincronizar',
+    path: '/catalogo/sincronizar',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCatalogoIdRoute = AuthenticatedCatalogoIdRouteImport.update({
   id: '/catalogo/$id',
   path: '/catalogo/$id',
@@ -114,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/avarias/$id': typeof AuthenticatedAvariasIdRoute
   '/avarias/nova': typeof AuthenticatedAvariasNovaRoute
   '/catalogo/$id': typeof AuthenticatedCatalogoIdRoute
+  '/catalogo/sincronizar': typeof AuthenticatedCatalogoSincronizarRoute
   '/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/avarias/': typeof AuthenticatedAvariasIndexRoute
   '/catalogo/': typeof AuthenticatedCatalogoIndexRoute
@@ -130,6 +138,7 @@ export interface FileRoutesByTo {
   '/avarias/$id': typeof AuthenticatedAvariasIdRoute
   '/avarias/nova': typeof AuthenticatedAvariasNovaRoute
   '/catalogo/$id': typeof AuthenticatedCatalogoIdRoute
+  '/catalogo/sincronizar': typeof AuthenticatedCatalogoSincronizarRoute
   '/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/avarias': typeof AuthenticatedAvariasIndexRoute
   '/catalogo': typeof AuthenticatedCatalogoIndexRoute
@@ -148,6 +157,7 @@ export interface FileRoutesById {
   '/_authenticated/avarias/$id': typeof AuthenticatedAvariasIdRoute
   '/_authenticated/avarias/nova': typeof AuthenticatedAvariasNovaRoute
   '/_authenticated/catalogo/$id': typeof AuthenticatedCatalogoIdRoute
+  '/_authenticated/catalogo/sincronizar': typeof AuthenticatedCatalogoSincronizarRoute
   '/_authenticated/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/_authenticated/avarias/': typeof AuthenticatedAvariasIndexRoute
   '/_authenticated/catalogo/': typeof AuthenticatedCatalogoIndexRoute
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/avarias/$id'
     | '/avarias/nova'
     | '/catalogo/$id'
+    | '/catalogo/sincronizar'
     | '/notas/nova'
     | '/avarias/'
     | '/catalogo/'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/avarias/$id'
     | '/avarias/nova'
     | '/catalogo/$id'
+    | '/catalogo/sincronizar'
     | '/notas/nova'
     | '/avarias'
     | '/catalogo'
@@ -199,6 +211,7 @@ export interface FileRouteTypes {
     | '/_authenticated/avarias/$id'
     | '/_authenticated/avarias/nova'
     | '/_authenticated/catalogo/$id'
+    | '/_authenticated/catalogo/sincronizar'
     | '/_authenticated/notas/nova'
     | '/_authenticated/avarias/'
     | '/_authenticated/catalogo/'
@@ -285,6 +298,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNotasNovaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/catalogo/sincronizar': {
+      id: '/_authenticated/catalogo/sincronizar'
+      path: '/catalogo/sincronizar'
+      fullPath: '/catalogo/sincronizar'
+      preLoaderRoute: typeof AuthenticatedCatalogoSincronizarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/catalogo/$id': {
       id: '/_authenticated/catalogo/$id'
       path: '/catalogo/$id'
@@ -330,6 +350,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAvariasIdRoute: typeof AuthenticatedAvariasIdRoute
   AuthenticatedAvariasNovaRoute: typeof AuthenticatedAvariasNovaRoute
   AuthenticatedCatalogoIdRoute: typeof AuthenticatedCatalogoIdRoute
+  AuthenticatedCatalogoSincronizarRoute: typeof AuthenticatedCatalogoSincronizarRoute
   AuthenticatedNotasNovaRoute: typeof AuthenticatedNotasNovaRoute
   AuthenticatedAvariasIndexRoute: typeof AuthenticatedAvariasIndexRoute
   AuthenticatedCatalogoIndexRoute: typeof AuthenticatedCatalogoIndexRoute
@@ -345,6 +366,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAvariasIdRoute: AuthenticatedAvariasIdRoute,
   AuthenticatedAvariasNovaRoute: AuthenticatedAvariasNovaRoute,
   AuthenticatedCatalogoIdRoute: AuthenticatedCatalogoIdRoute,
+  AuthenticatedCatalogoSincronizarRoute: AuthenticatedCatalogoSincronizarRoute,
   AuthenticatedNotasNovaRoute: AuthenticatedNotasNovaRoute,
   AuthenticatedAvariasIndexRoute: AuthenticatedAvariasIndexRoute,
   AuthenticatedCatalogoIndexRoute: AuthenticatedCatalogoIndexRoute,
