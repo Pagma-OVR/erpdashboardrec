@@ -229,11 +229,14 @@ function AvariaDetailPage() {
       if (h.acao === "criacao") label = "Registro criado";
       else if (h.acao === "status")
         label = `Status: ${STATUS_LABEL[h.valor_novo as AvariaStatus] ?? h.valor_novo}`;
+      else if (h.acao === "destino")
+        label = `Destino: ${DESTINO_LABEL[h.valor_novo as AvariaDestino] ?? h.valor_novo}`;
       else if (h.acao === "foto") label = `Foto adicionada${h.valor_novo ? `: ${h.valor_novo}` : ""}`;
       else if (h.acao === "alteracao") label = `Alterou ${h.campo}`;
       return { ...h, label };
     });
   }, [historico]);
+
 
   if (isLoading) {
     return (
