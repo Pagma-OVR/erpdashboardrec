@@ -16,8 +16,11 @@ import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCanhotosRouteImport } from './routes/_authenticated/canhotos'
 import { Route as AuthenticatedNotasIndexRouteImport } from './routes/_authenticated/notas.index'
+import { Route as AuthenticatedCatalogoIndexRouteImport } from './routes/_authenticated/catalogo.index'
 import { Route as AuthenticatedAvariasIndexRouteImport } from './routes/_authenticated/avarias.index'
 import { Route as AuthenticatedNotasNovaRouteImport } from './routes/_authenticated/notas.nova'
+import { Route as AuthenticatedCatalogoSincronizarRouteImport } from './routes/_authenticated/catalogo.sincronizar'
+import { Route as AuthenticatedCatalogoIdRouteImport } from './routes/_authenticated/catalogo.$id'
 import { Route as AuthenticatedAvariasNovaRouteImport } from './routes/_authenticated/avarias.nova'
 import { Route as AuthenticatedAvariasIdRouteImport } from './routes/_authenticated/avarias.$id'
 import { Route as AuthenticatedNotasIdIndexRouteImport } from './routes/_authenticated/notas.$id.index'
@@ -57,6 +60,12 @@ const AuthenticatedNotasIndexRoute = AuthenticatedNotasIndexRouteImport.update({
   path: '/notas/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCatalogoIndexRoute =
+  AuthenticatedCatalogoIndexRouteImport.update({
+    id: '/catalogo/',
+    path: '/catalogo/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAvariasIndexRoute =
   AuthenticatedAvariasIndexRouteImport.update({
     id: '/avarias/',
@@ -66,6 +75,17 @@ const AuthenticatedAvariasIndexRoute =
 const AuthenticatedNotasNovaRoute = AuthenticatedNotasNovaRouteImport.update({
   id: '/notas/nova',
   path: '/notas/nova',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCatalogoSincronizarRoute =
+  AuthenticatedCatalogoSincronizarRouteImport.update({
+    id: '/catalogo/sincronizar',
+    path: '/catalogo/sincronizar',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCatalogoIdRoute = AuthenticatedCatalogoIdRouteImport.update({
+  id: '/catalogo/$id',
+  path: '/catalogo/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAvariasNovaRoute =
@@ -100,8 +120,11 @@ export interface FileRoutesByFullPath {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/avarias/$id': typeof AuthenticatedAvariasIdRoute
   '/avarias/nova': typeof AuthenticatedAvariasNovaRoute
+  '/catalogo/$id': typeof AuthenticatedCatalogoIdRoute
+  '/catalogo/sincronizar': typeof AuthenticatedCatalogoSincronizarRoute
   '/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/avarias/': typeof AuthenticatedAvariasIndexRoute
+  '/catalogo/': typeof AuthenticatedCatalogoIndexRoute
   '/notas/': typeof AuthenticatedNotasIndexRoute
   '/notas/$id/editar': typeof AuthenticatedNotasIdEditarRoute
   '/notas/$id/': typeof AuthenticatedNotasIdIndexRoute
@@ -114,8 +137,11 @@ export interface FileRoutesByTo {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/avarias/$id': typeof AuthenticatedAvariasIdRoute
   '/avarias/nova': typeof AuthenticatedAvariasNovaRoute
+  '/catalogo/$id': typeof AuthenticatedCatalogoIdRoute
+  '/catalogo/sincronizar': typeof AuthenticatedCatalogoSincronizarRoute
   '/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/avarias': typeof AuthenticatedAvariasIndexRoute
+  '/catalogo': typeof AuthenticatedCatalogoIndexRoute
   '/notas': typeof AuthenticatedNotasIndexRoute
   '/notas/$id/editar': typeof AuthenticatedNotasIdEditarRoute
   '/notas/$id': typeof AuthenticatedNotasIdIndexRoute
@@ -130,8 +156,11 @@ export interface FileRoutesById {
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/avarias/$id': typeof AuthenticatedAvariasIdRoute
   '/_authenticated/avarias/nova': typeof AuthenticatedAvariasNovaRoute
+  '/_authenticated/catalogo/$id': typeof AuthenticatedCatalogoIdRoute
+  '/_authenticated/catalogo/sincronizar': typeof AuthenticatedCatalogoSincronizarRoute
   '/_authenticated/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/_authenticated/avarias/': typeof AuthenticatedAvariasIndexRoute
+  '/_authenticated/catalogo/': typeof AuthenticatedCatalogoIndexRoute
   '/_authenticated/notas/': typeof AuthenticatedNotasIndexRoute
   '/_authenticated/notas/$id/editar': typeof AuthenticatedNotasIdEditarRoute
   '/_authenticated/notas/$id/': typeof AuthenticatedNotasIdIndexRoute
@@ -146,8 +175,11 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/avarias/$id'
     | '/avarias/nova'
+    | '/catalogo/$id'
+    | '/catalogo/sincronizar'
     | '/notas/nova'
     | '/avarias/'
+    | '/catalogo/'
     | '/notas/'
     | '/notas/$id/editar'
     | '/notas/$id/'
@@ -160,8 +192,11 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/avarias/$id'
     | '/avarias/nova'
+    | '/catalogo/$id'
+    | '/catalogo/sincronizar'
     | '/notas/nova'
     | '/avarias'
+    | '/catalogo'
     | '/notas'
     | '/notas/$id/editar'
     | '/notas/$id'
@@ -175,8 +210,11 @@ export interface FileRouteTypes {
     | '/_authenticated/perfil'
     | '/_authenticated/avarias/$id'
     | '/_authenticated/avarias/nova'
+    | '/_authenticated/catalogo/$id'
+    | '/_authenticated/catalogo/sincronizar'
     | '/_authenticated/notas/nova'
     | '/_authenticated/avarias/'
+    | '/_authenticated/catalogo/'
     | '/_authenticated/notas/'
     | '/_authenticated/notas/$id/editar'
     | '/_authenticated/notas/$id/'
@@ -239,6 +277,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNotasIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/catalogo/': {
+      id: '/_authenticated/catalogo/'
+      path: '/catalogo'
+      fullPath: '/catalogo/'
+      preLoaderRoute: typeof AuthenticatedCatalogoIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/avarias/': {
       id: '/_authenticated/avarias/'
       path: '/avarias'
@@ -251,6 +296,20 @@ declare module '@tanstack/react-router' {
       path: '/notas/nova'
       fullPath: '/notas/nova'
       preLoaderRoute: typeof AuthenticatedNotasNovaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/catalogo/sincronizar': {
+      id: '/_authenticated/catalogo/sincronizar'
+      path: '/catalogo/sincronizar'
+      fullPath: '/catalogo/sincronizar'
+      preLoaderRoute: typeof AuthenticatedCatalogoSincronizarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/catalogo/$id': {
+      id: '/_authenticated/catalogo/$id'
+      path: '/catalogo/$id'
+      fullPath: '/catalogo/$id'
+      preLoaderRoute: typeof AuthenticatedCatalogoIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/avarias/nova': {
@@ -290,8 +349,11 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedAvariasIdRoute: typeof AuthenticatedAvariasIdRoute
   AuthenticatedAvariasNovaRoute: typeof AuthenticatedAvariasNovaRoute
+  AuthenticatedCatalogoIdRoute: typeof AuthenticatedCatalogoIdRoute
+  AuthenticatedCatalogoSincronizarRoute: typeof AuthenticatedCatalogoSincronizarRoute
   AuthenticatedNotasNovaRoute: typeof AuthenticatedNotasNovaRoute
   AuthenticatedAvariasIndexRoute: typeof AuthenticatedAvariasIndexRoute
+  AuthenticatedCatalogoIndexRoute: typeof AuthenticatedCatalogoIndexRoute
   AuthenticatedNotasIndexRoute: typeof AuthenticatedNotasIndexRoute
   AuthenticatedNotasIdEditarRoute: typeof AuthenticatedNotasIdEditarRoute
   AuthenticatedNotasIdIndexRoute: typeof AuthenticatedNotasIdIndexRoute
@@ -303,8 +365,11 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedAvariasIdRoute: AuthenticatedAvariasIdRoute,
   AuthenticatedAvariasNovaRoute: AuthenticatedAvariasNovaRoute,
+  AuthenticatedCatalogoIdRoute: AuthenticatedCatalogoIdRoute,
+  AuthenticatedCatalogoSincronizarRoute: AuthenticatedCatalogoSincronizarRoute,
   AuthenticatedNotasNovaRoute: AuthenticatedNotasNovaRoute,
   AuthenticatedAvariasIndexRoute: AuthenticatedAvariasIndexRoute,
+  AuthenticatedCatalogoIndexRoute: AuthenticatedCatalogoIndexRoute,
   AuthenticatedNotasIndexRoute: AuthenticatedNotasIndexRoute,
   AuthenticatedNotasIdEditarRoute: AuthenticatedNotasIdEditarRoute,
   AuthenticatedNotasIdIndexRoute: AuthenticatedNotasIdIndexRoute,
@@ -321,13 +386,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

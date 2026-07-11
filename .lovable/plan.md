@@ -1,48 +1,84 @@
 ## Objetivo
 
-Deixar o Dashboard limpo e objetivo, com no máximo 8 cards, cada um representando uma informação única e acionável. Preservar layout, tipografia, cores e componentes (`StatCard`, `ChartCard`, gráficos, "Atenção hoje", "Últimas notas").
+Refatorar o módulo **Troca e Avaria** para ser um controle operacional de pendências (não estoque), e introduzir um novo módulo **Catálogo de Produtos** como fonte oficial de consulta de produtos para toda a aplicação, com arquitetura preparada para múltiplas origens de sincronização (Excel, CSV, API, ERP).
 
-## Problemas atuais
+## Escopo
 
-Hoje há 11 cards e várias duplicidades:
+### 1. Catálogo de Produtos (novo módulo)
 
-- "Total de notas" e "Notas no mês" / "Notas hoje" medem o mesmo dado em janelas diferentes.
-- "Média/mês (6m)" repete a informação já visível no gráfico "Devoluções por mês".
-- "Devoluções este mês" == "Notas no mês" (uma nota fiscal de devolução é a mesma entidade).
-- "Processos pendentes" soma canhotos + pagamentos + devoluções em andamento, contando o mesmo processo mais de uma vez (uma nota pode ter canhoto e pagamento vinculados).
-- "Fornecedores" (total histórico) tem baixo valor operacional diário.
+**Banco de dados** (nova migration):
 
-## Novo conjunto de cards (exatamente 8, em 2 linhas de 4)
+- `produtos_catalogo`: `sku`, `descricao`, `ean`, `dun`, `categoria`, `unidade`, `codigo_fornecedor_origem`, `nome_fornecedor_origem`, `fornecedor_id` (FK oficial), `ativo`, `atributos` (JSONB para extensão futura), `criado_por`, `created_at`, `updated_at`.
+- `produto_codigos`: tabela auxiliar (`produto_id`, `tipo` [ean|dun|outros], `codigo`) — permite múltiplos códigos de barras por produto e busca rápida por qualquer um.
+- `produto_origens_sync`: registro das origens/lotes de sincronização (`tipo` [manual|excel|csv|api|erp], `descricao`, `executado_em`, `total_registros`, `total_novos`, `total_atualizados`).
+- `fornecedores_conciliacao`: mapeia `nome_origem` / `codigo_origem` → `fornecedor_id` oficial; usada durante sync para evitar duplicatas.
+- Índices: `sku`, `ean`, `dun`, `descricao` (trigram/unaccent) para busca instantânea.
+- RLS: leitura por `authenticated`; escrita restrita ao `criado_por` + admin.
+- GRANTs completos (`authenticated`, `service_role`).
 
-Conceito: **1 processo = 1 nota fiscal**. Canhotos e pagamentos são atributos desse processo, não processos separados.
+**Serviços** (`src/services/catalogo/`):
 
-Linha 1 — Volume operacional:
-1. **Notas hoje** — cadastradas hoje (`data_cadastro` = hoje). Icon `Calendar`.
-2. **Notas no mês** — cadastradas no mês corrente. Icon `FileText`.
-3. **Finalizadas no mês** — `status = finalizada` e `finalizada_em` no mês. Icon `CheckCircle2`.
-4. **Em andamento** — notas com `status` diferente de `finalizada` (processos abertos, sem dupla contagem). Icon `RotateCcw`. Hint: "Processos abertos".
+- `produtos.service.ts`: `listar`, `buscar(termo)` (procura em EAN/DUN/SKU/descrição, unaccent + lower), `obterPorCodigo`, `criar`, `atualizar`, `desativar`.
+- `sync.service.ts`: interface `FonteSync` com `importar(): ProdutoImportado[]`; adaptadores iniciais: `fonteBaseAtual` (usa dados já existentes de produtos), stubs para `fonteExcel`, `fonteCsv`, `fonteApi`, `fonteErp`. Serviço `executarSync(fonte)` centraliza upsert + histórico.
+- `fornecedores-conciliacao.service.ts`: `conciliar(nomeOrigem, codigoOrigem)` → retorna `fornecedor_id` via código, mapeamento manual, ou normalização (usa `normalizarFornecedor` de `src/lib/notas.ts`). Nunca cria fornecedor automaticamente sem confirmação.
 
-Linha 2 — Pendências específicas + contexto:
-5. **Canhotos retidos** — `canhotos_retidos.status = 'pendente'`. Icon `Receipt`.
-6. **Pagamentos pendentes** — `pagamentos.status = 'pendente'`. Icon `DollarSign`.
-7. **Atrasadas > 7 dias** — notas em andamento cadastradas há mais de 7 dias (indicador de gargalo real, não redundante com "Em andamento"). Icon `AlertTriangle`. Hint: "Processos parados".
-8. **Fornecedor com + ocorrências (mês)** — top fornecedor apenas do mês corrente, não histórico. Valor = nº de notas no mês; hint = nome. Icon `Building2`.
+**Rotas** (`src/routes/_authenticated/catalogo.*`):
 
-Removidos: "Total de notas", "Fornecedores" (total), "Devoluções este mês", "Média/mês (6m)", "Processos pendentes" (evita dupla contagem).
+- `catalogo.index.tsx`: listagem com busca (SKU/EAN/DUN/descrição), filtros de categoria/fornecedor/ativo, paginação.
+- `catalogo.$id.tsx`: detalhe do produto (códigos, origens, edição, desativar).
+- `catalogo.sincronizar.tsx`: painel de sincronização (executar, ver histórico, resolver conciliações pendentes).
 
-## Alterações técnicas
+**Sidebar**: adicionar item "Catálogo de Produtos".
 
-Arquivo único: `src/routes/_authenticated/dashboard.tsx`.
+### 2. Refactor de Troca e Avaria (ocorrências)
 
-- Remover a primeira grid de 4 cards (Total/Fornecedores/Devoluções este mês/Média 6m).
-- Substituir a segunda grid de 7 cards pelo conjunto acima em `grid gap-4 sm:grid-cols-2 lg:grid-cols-4` (2 linhas × 4).
-- Ajustar o card "Fornecedor com + ocorrências" para calcular sobre `notas.filter(n => data_cadastro no mês)`.
-- Adicionar cálculo `atrasadasSemana = devolucoesEmAndamento.filter(n => diasDesde(n.data_cadastro) > 7).length`.
-- Remover imports não usados após a limpeza (`TrendingUp`, `Plus` mantém se ainda usado no header — sim, mantém).
-- Não alterar seção "O que precisa da minha atenção hoje", gráficos, nem "Últimas notas cadastradas".
-- Não alterar identidade visual (`StatCard`, `ChartCard`, tokens de cor).
+**Banco** (nova migration, altera `avarias`):
 
-## Validação
+- Adicionar colunas: `produto_id` (FK opcional para `produtos_catalogo`), `sku`, `ean`, `dun`, `categoria`, `destino_previsto` (enum), `ultima_movimentacao` (timestamp; atualizado por trigger existente).
+- Novo enum `avaria_destino`: `devolver_fornecedor`, `descartar`, `transferir_loja`, `aproveitamento_interno`, `aguardando_definicao`.
+- Ajustar enum `avaria_status` para o fluxo operacional: `em_analise`, `aguardando_decisao`, `aguardando_devolucao`, `aguardando_coleta`, `finalizado`. Migrar valores atuais (`aguardando_analise` → `em_analise`, `separado`/`devolvido`/`descartado` → `finalizado` com destino apropriado; comentário de migração explica).
+- Trigger existente `registrar_historico_avaria` estendido para capturar `destino_previsto`, `sku`, `ean` e atualizar `ultima_movimentacao` em qualquer UPDATE.
+- Regra: um único registro para todo o ciclo (sem duplicar por status).
 
-- `tsgo` limpo.
-- Verificação visual: 8 cards em 2 linhas, sem métricas repetidas, layout preservado.
+**Serviço `avarias.service.ts`**:
+
+- Atualizar tipos `AvariaStatus`, `AvariaDestino`, `STATUS_LABEL`, `DESTINO_LABEL`.
+- `criarComProduto({ produtoId?, quantidades, origem, destino, motivo, observacoes })` — snapshot dos campos do catálogo no momento do registro; se `produtoId` nulo, aceita cadastro manual só na ocorrência.
+- `buscarProdutoParaBipagem(termo)` — delega a `catalogo/produtos.service.buscar`.
+- Helper `diasEmAberto(avaria)` e `diasUltimaMovimentacao(avaria)`.
+
+**Rotas**:
+
+- `avarias.nova.tsx`: substituir campos livres de produto por **campo de bipagem** (input com foco automático, aceita EAN/DUN/SKU/descrição). Ao encontrar → preenche `produto`, `sku`, `ean`, `categoria`, `fornecedor` (via conciliação) automaticamente. Botão "Cadastrar manualmente" quando não achado. Adicionar select **Destino previsto**.
+- `avarias.index.tsx`: 
+  - Dashboard: 4 cards operacionais — "Em aberto", "Aguardando devolução", "Aguardando coleta/descarte", "Finalizadas no mês".
+  - Painel **Necessitam atenção**: top 8 mais antigas (por dias em aberto).
+  - Tabela: colunas Produto, SKU, Fornecedor, Qtd, Destino, Status, Dias em aberto, Última movimentação.
+  - Filtros expandidos: produto, SKU, EAN, DUN, fornecedor, categoria, status, destino, motivo, período — todos com `normalizeSearch` (unaccent + lower).
+- `avarias.$id.tsx`: exibir destino previsto editável, dias em aberto e última movimentação; manter fotos/histórico.
+
+### 3. Arquitetura e integrações
+
+- Nenhum módulo consulta `notas_fiscais` ou origens externas para produtos — só o Catálogo.
+- Serviços organizados: `src/services/catalogo/` (novo), `src/services/avarias.service.ts` (refatorado).
+- Auditoria continua via trigger existente + tabela `avaria_historico`.
+- Preparado para ERP: `FonteSync` é uma interface; basta adicionar novo adaptador.
+
+## Ordem de implementação
+
+1. Migration 1: catálogo (`produtos_catalogo`, `produto_codigos`, `produto_origens_sync`, `fornecedores_conciliacao`) + índices + RLS + GRANTs.
+2. Migration 2: alter `avarias` (novas colunas + enum destino + fluxo de status + trigger estendido).
+3. Serviços: `catalogo/*`, refactor `avarias.service.ts`.
+4. Rotas: `catalogo.*` (3 arquivos), refactor `avarias.nova.tsx`, `avarias.index.tsx`, `avarias.$id.tsx`.
+5. Sidebar: adicionar "Catálogo de Produtos".
+6. Validação: `tsgo`, preview visual das telas de bipagem e listagem.
+
+## Fora do escopo (agora)
+
+- Importadores reais de Excel/CSV/API/ERP — apenas interface + stub. Fonte inicial é a base atual de produtos já existente na aplicação.
+- Redesign visual: manter `StatCard`, tokens, tipografia e componentes atuais.
+
+## Perguntas antes de executar
+
+1. **Base atual de produtos**: hoje não existe uma tabela dedicada de produtos — os produtos aparecem apenas dentro de `notas_fiscais` / itens de nota. Você quer que a sincronização inicial faça um *seed* do catálogo a partir dos produtos já mencionados nas notas fiscais existentes, ou o catálogo começa vazio e é preenchido manualmente / por importação futura?
+2. **Migração dos status existentes** em `avarias`: posso mapear `aguardando_analise→em_analise`, `separado→aguardando_decisao`, `aguardando_devolucao→aguardando_devolucao`, `devolvido/descartado→finalizado` (preservando o destino via novo campo)? Ou prefere descartar/zerar os registros de teste atuais?

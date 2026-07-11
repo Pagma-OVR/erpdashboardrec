@@ -137,10 +137,14 @@ export type Database = {
       avarias: {
         Row: {
           canhoto_id: string | null
+          categoria: string | null
           codigo: string | null
           created_at: string
           criado_por: string
           data_registro: string
+          destino_previsto: Database["public"]["Enums"]["avaria_destino"]
+          dun: string | null
+          ean: string | null
           finalizada_em: string | null
           fornecedor: string
           fornecedor_id: string | null
@@ -151,19 +155,26 @@ export type Database = {
           origem: Database["public"]["Enums"]["avaria_origem"]
           pagamento_id: string | null
           produto: string
+          produto_id: string | null
           quantidade_aproveitavel: number
           quantidade_descarte: number
           quantidade_total: number
           responsavel: string | null
+          sku: string | null
           status: Database["public"]["Enums"]["avaria_status"]
+          ultima_movimentacao: string
           updated_at: string
         }
         Insert: {
           canhoto_id?: string | null
+          categoria?: string | null
           codigo?: string | null
           created_at?: string
           criado_por: string
           data_registro?: string
+          destino_previsto?: Database["public"]["Enums"]["avaria_destino"]
+          dun?: string | null
+          ean?: string | null
           finalizada_em?: string | null
           fornecedor: string
           fornecedor_id?: string | null
@@ -174,19 +185,26 @@ export type Database = {
           origem?: Database["public"]["Enums"]["avaria_origem"]
           pagamento_id?: string | null
           produto: string
+          produto_id?: string | null
           quantidade_aproveitavel?: number
           quantidade_descarte?: number
           quantidade_total?: number
           responsavel?: string | null
+          sku?: string | null
           status?: Database["public"]["Enums"]["avaria_status"]
+          ultima_movimentacao?: string
           updated_at?: string
         }
         Update: {
           canhoto_id?: string | null
+          categoria?: string | null
           codigo?: string | null
           created_at?: string
           criado_por?: string
           data_registro?: string
+          destino_previsto?: Database["public"]["Enums"]["avaria_destino"]
+          dun?: string | null
+          ean?: string | null
           finalizada_em?: string | null
           fornecedor?: string
           fornecedor_id?: string | null
@@ -197,11 +215,14 @@ export type Database = {
           origem?: Database["public"]["Enums"]["avaria_origem"]
           pagamento_id?: string | null
           produto?: string
+          produto_id?: string | null
           quantidade_aproveitavel?: number
           quantidade_descarte?: number
           quantidade_total?: number
           responsavel?: string | null
+          sku?: string | null
           status?: Database["public"]["Enums"]["avaria_status"]
+          ultima_movimentacao?: string
           updated_at?: string
         }
         Relationships: [
@@ -231,6 +252,13 @@ export type Database = {
             columns: ["pagamento_id"]
             isOneToOne: false
             referencedRelation: "pagamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "avarias_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos_catalogo"
             referencedColumns: ["id"]
           },
         ]
@@ -417,6 +445,44 @@ export type Database = {
             columns: ["empresa_id"]
             isOneToOne: false
             referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fornecedores_conciliacao: {
+        Row: {
+          codigo_origem: string | null
+          created_at: string
+          criado_por: string
+          fornecedor_id: string
+          id: string
+          nome_origem: string | null
+          updated_at: string
+        }
+        Insert: {
+          codigo_origem?: string | null
+          created_at?: string
+          criado_por: string
+          fornecedor_id: string
+          id?: string
+          nome_origem?: string | null
+          updated_at?: string
+        }
+        Update: {
+          codigo_origem?: string | null
+          created_at?: string
+          criado_por?: string
+          fornecedor_id?: string
+          id?: string
+          nome_origem?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fornecedores_conciliacao_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedores"
             referencedColumns: ["id"]
           },
         ]
@@ -717,6 +783,139 @@ export type Database = {
           },
         ]
       }
+      produto_codigos: {
+        Row: {
+          codigo: string
+          created_at: string
+          criado_por: string
+          id: string
+          produto_id: string
+          tipo: string
+        }
+        Insert: {
+          codigo: string
+          created_at?: string
+          criado_por: string
+          id?: string
+          produto_id: string
+          tipo: string
+        }
+        Update: {
+          codigo?: string
+          created_at?: string
+          criado_por?: string
+          id?: string
+          produto_id?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produto_codigos_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos_catalogo"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      produto_origens_sync: {
+        Row: {
+          created_at: string
+          criado_por: string
+          descricao: string | null
+          executado_em: string
+          id: string
+          tipo: string
+          total_atualizados: number
+          total_novos: number
+          total_registros: number
+        }
+        Insert: {
+          created_at?: string
+          criado_por: string
+          descricao?: string | null
+          executado_em?: string
+          id?: string
+          tipo: string
+          total_atualizados?: number
+          total_novos?: number
+          total_registros?: number
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string
+          descricao?: string | null
+          executado_em?: string
+          id?: string
+          tipo?: string
+          total_atualizados?: number
+          total_novos?: number
+          total_registros?: number
+        }
+        Relationships: []
+      }
+      produtos_catalogo: {
+        Row: {
+          ativo: boolean
+          atributos: Json
+          categoria: string | null
+          codigo_fornecedor_origem: string | null
+          created_at: string
+          criado_por: string
+          descricao: string
+          dun: string | null
+          ean: string | null
+          fornecedor_id: string | null
+          id: string
+          nome_fornecedor_origem: string | null
+          sku: string | null
+          unidade: string | null
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          atributos?: Json
+          categoria?: string | null
+          codigo_fornecedor_origem?: string | null
+          created_at?: string
+          criado_por: string
+          descricao: string
+          dun?: string | null
+          ean?: string | null
+          fornecedor_id?: string | null
+          id?: string
+          nome_fornecedor_origem?: string | null
+          sku?: string | null
+          unidade?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          atributos?: Json
+          categoria?: string | null
+          codigo_fornecedor_origem?: string | null
+          created_at?: string
+          criado_por?: string
+          descricao?: string
+          dun?: string | null
+          ean?: string | null
+          fornecedor_id?: string | null
+          id?: string
+          nome_fornecedor_origem?: string | null
+          sku?: string | null
+          unidade?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produtos_catalogo_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -799,6 +998,12 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "gestor" | "operador"
+      avaria_destino:
+        | "aguardando_definicao"
+        | "devolver_fornecedor"
+        | "descartar"
+        | "transferir_loja"
+        | "aproveitamento_interno"
       avaria_origem: "cd" | "loja" | "fornecedor" | "transporte" | "outro"
       avaria_status:
         | "aguardando_analise"
@@ -807,6 +1012,9 @@ export type Database = {
         | "devolvido"
         | "descartado"
         | "finalizado"
+        | "em_analise"
+        | "aguardando_decisao"
+        | "aguardando_coleta"
       nota_prioridade: "baixa" | "media" | "alta" | "urgente"
       nota_status:
         | "cadastrada"
@@ -945,6 +1153,13 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "gestor", "operador"],
+      avaria_destino: [
+        "aguardando_definicao",
+        "devolver_fornecedor",
+        "descartar",
+        "transferir_loja",
+        "aproveitamento_interno",
+      ],
       avaria_origem: ["cd", "loja", "fornecedor", "transporte", "outro"],
       avaria_status: [
         "aguardando_analise",
@@ -953,6 +1168,9 @@ export const Constants = {
         "devolvido",
         "descartado",
         "finalizado",
+        "em_analise",
+        "aguardando_decisao",
+        "aguardando_coleta",
       ],
       nota_prioridade: ["baixa", "media", "alta", "urgente"],
       nota_status: [

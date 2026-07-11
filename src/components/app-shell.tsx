@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, FileText, Plus, LogOut, Menu, X, Receipt, UserCog, PackageX } from "lucide-react";
+import { LayoutDashboard, FileText, Plus, LogOut, Menu, X, Receipt, UserCog, PackageX, Package } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -15,8 +15,10 @@ const NAV: NavItem[] = [
   { label: "Nova Nota", to: "/notas/nova", icon: Plus },
   { label: "Canhotos Retidos", to: "/canhotos", icon: Receipt },
   { label: "Troca e Avaria", to: "/avarias", icon: PackageX },
+  { label: "Catálogo de Produtos", to: "/catalogo", icon: Package },
   { label: "Minha Conta", to: "/perfil", icon: UserCog },
 ];
+
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
