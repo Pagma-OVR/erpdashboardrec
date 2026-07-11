@@ -154,6 +154,19 @@ function AvariaDetailPage() {
     }
   };
 
+  const onChangeDestino = async (novo: AvariaDestino) => {
+    try {
+      await alterarDestino(id, novo);
+      toast.success(`Destino: ${DESTINO_LABEL[novo]}`);
+      qc.invalidateQueries({ queryKey: ["avaria", id] });
+      qc.invalidateQueries({ queryKey: ["avaria", id, "historico"] });
+      qc.invalidateQueries({ queryKey: ["avarias"] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro");
+    }
+  };
+
+
   const onUpload = async (list: FileList | null) => {
     if (!list || list.length === 0) return;
     setUploading(true);
