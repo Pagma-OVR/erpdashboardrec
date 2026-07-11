@@ -1,14 +1,25 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { ProdutoCatalogo } from "./catalogo.service";
 
 export const BUCKET_AVARIAS = "avarias";
 
+/**
+ * Fluxo operacional de pendências:
+ * em_analise → aguardando_decisao → aguardando_devolucao / aguardando_coleta → finalizado
+ */
 export type AvariaStatus =
-  | "aguardando_analise"
-  | "separado"
+  | "em_analise"
+  | "aguardando_decisao"
   | "aguardando_devolucao"
-  | "devolvido"
-  | "descartado"
+  | "aguardando_coleta"
   | "finalizado";
+
+export type AvariaDestino =
+  | "aguardando_definicao"
+  | "devolver_fornecedor"
+  | "descartar"
+  | "transferir_loja"
+  | "aproveitamento_interno";
 
 export type AvariaOrigem = "cd" | "loja" | "fornecedor" | "transporte" | "outro";
 
@@ -19,6 +30,11 @@ export type Avaria = {
   fornecedor: string;
   fornecedor_id: string | null;
   produto: string;
+  produto_id: string | null;
+  sku: string | null;
+  ean: string | null;
+  dun: string | null;
+  categoria: string | null;
   codigo: string | null;
   quantidade_total: number;
   quantidade_aproveitavel: number;
@@ -28,6 +44,8 @@ export type Avaria = {
   observacoes: string | null;
   responsavel: string | null;
   status: AvariaStatus;
+  destino_previsto: AvariaDestino;
+  ultima_movimentacao: string;
   finalizada_em: string | null;
   nota_id: string | null;
   canhoto_id: string | null;
@@ -57,21 +75,35 @@ export type AvariaHistorico = {
 };
 
 export const STATUS_LABEL: Record<AvariaStatus, string> = {
-  aguardando_analise: "Aguardando análise",
-  separado: "Separado",
+  em_analise: "Em análise",
+  aguardando_decisao: "Aguardando decisão",
   aguardando_devolucao: "Aguardando devolução",
-  devolvido: "Devolvido ao fornecedor",
-  descartado: "Descartado",
+  aguardando_coleta: "Aguardando coleta",
   finalizado: "Finalizado",
 };
 
 export const STATUS_ORDER: AvariaStatus[] = [
-  "aguardando_analise",
-  "separado",
+  "em_analise",
+  "aguardando_decisao",
   "aguardando_devolucao",
-  "devolvido",
-  "descartado",
+  "aguardando_coleta",
   "finalizado",
+];
+
+export const DESTINO_LABEL: Record<AvariaDestino, string> = {
+  aguardando_definicao: "Aguardando definição",
+  devolver_fornecedor: "Devolver ao fornecedor",
+  descartar: "Descartar",
+  transferir_loja: "Transferência para loja",
+  aproveitamento_interno: "Aproveitamento interno",
+};
+
+export const DESTINO_ORDER: AvariaDestino[] = [
+  "aguardando_definicao",
+  "devolver_fornecedor",
+  "descartar",
+  "transferir_loja",
+  "aproveitamento_interno",
 ];
 
 export const ORIGEM_LABEL: Record<AvariaOrigem, string> = {
@@ -114,6 +146,43 @@ export async function criar(payload: Partial<Avaria> & { criado_por: string; for
   return data as unknown as Avaria;
 }
 
+/** Cria ocorrência a partir de um produto do catálogo (snapshot dos campos). */
+export async function criarComProduto(params: {
+  userId: string;
+  produto: ProdutoCatalogo | null;
+  produtoManual?: { nome: string; codigo?: string | null };
+  fornecedor: string;
+  quantidade_total: number;
+  quantidade_aproveitavel: number;
+  quantidade_descarte: number;
+  origem: AvariaOrigem;
+  destino_previsto: AvariaDestino;
+  motivo?: string | null;
+  observacoes?: string | null;
+  responsavel?: string | null;
+}) {
+  const p = params.produto;
+  return criar({
+    criado_por: params.userId,
+    fornecedor: params.fornecedor,
+    produto: p?.descricao ?? params.produtoManual?.nome ?? "",
+    produto_id: p?.id ?? null,
+    sku: p?.sku ?? null,
+    ean: p?.ean ?? null,
+    dun: p?.dun ?? null,
+    categoria: p?.categoria ?? null,
+    codigo: p?.sku ?? params.produtoManual?.codigo ?? null,
+    quantidade_total: params.quantidade_total,
+    quantidade_aproveitavel: params.quantidade_aproveitavel,
+    quantidade_descarte: params.quantidade_descarte,
+    origem: params.origem,
+    destino_previsto: params.destino_previsto,
+    motivo: params.motivo ?? null,
+    observacoes: params.observacoes ?? null,
+    responsavel: params.responsavel ?? null,
+  });
+}
+
 export async function atualizar(id: string, patch: Partial<Avaria>) {
   const { data, error } = await supabase
     .from("avarias" as never)
@@ -127,6 +196,10 @@ export async function atualizar(id: string, patch: Partial<Avaria>) {
 
 export async function alterarStatus(id: string, status: AvariaStatus) {
   return atualizar(id, { status });
+}
+
+export async function alterarDestino(id: string, destino_previsto: AvariaDestino) {
+  return atualizar(id, { destino_previsto });
 }
 
 export async function remover(id: string) {
@@ -207,7 +280,16 @@ export async function listarHistorico(avariaId: string): Promise<AvariaHistorico
   return ((data ?? []) as unknown) as AvariaHistorico[];
 }
 
+// --------- Helpers ---------
 export function diasDesde(dataISO: string): number {
   const t = new Date(dataISO.length <= 10 ? dataISO + "T00:00:00" : dataISO).getTime();
   return Math.max(0, Math.floor((Date.now() - t) / 86_400_000));
+}
+
+export function diasEmAberto(a: Avaria): number {
+  return diasDesde(a.data_registro);
+}
+
+export function diasUltimaMovimentacao(a: Avaria): number {
+  return diasDesde(a.ultima_movimentacao ?? a.updated_at);
 }
