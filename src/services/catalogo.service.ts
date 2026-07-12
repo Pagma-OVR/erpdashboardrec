@@ -313,7 +313,8 @@ export type CampoImportacao =
   | "categoria"
   | "unidade"
   | "codigo_fornecedor_origem"
-  | "nome_fornecedor_origem";
+  | "nome_fornecedor_origem"
+  | "shelf_life";
 
 export type MapeamentoColunas = Partial<Record<CampoImportacao, string | null>>;
 
@@ -324,8 +325,16 @@ export type ResultadoSync = {
   total: number;
   novos: number;
   atualizados: number;
+  inalterados: number;
   ignorados: number;
   erros: ErroLinha[];
+};
+
+export type ConfiancaCampo = {
+  campo: CampoImportacao;
+  coluna: string | null;
+  confianca: number; // 0..1
+  motivo: string;
 };
 
 /**
@@ -333,14 +342,15 @@ export type ResultadoSync = {
  * A comparação é feita depois de normalizar (lower, sem acento, sem pontuação).
  */
 export const SINONIMOS_CAMPO: Record<CampoImportacao, string[]> = {
-  sku: ["sku", "codigo", "codigo produto", "cod produto", "cod. produto", "item", "codigo item", "codigo interno", "ref", "referencia"],
-  descricao: ["descricao", "descricao produto", "produto", "nome", "nome produto", "descricao do produto"],
+  sku: ["sku", "codigo", "codigo produto", "cod produto", "cod. produto", "item", "codigo item", "codigo interno", "ref", "referencia", "seqproduto", "seq produto"],
+  descricao: ["descricao", "descricao produto", "produto", "nome", "nome produto", "descricao do produto", "desccompleta", "desc completa", "descricao completa"],
   ean: ["ean", "gtin", "gtin13", "gtin 13", "codigo de barras", "codigo barras", "codigo barra", "cod barras", "barras"],
   dun: ["dun", "dun14", "gtin caixa", "gtin14", "gtin 14", "codigo caixa", "cod caixa", "codigo dun"],
   categoria: ["categoria", "familia", "grupo", "departamento", "secao"],
-  unidade: ["unidade", "un", "und", "unid", "unidade medida", "u.m.", "um"],
-  codigo_fornecedor_origem: ["codigo fornecedor", "cod fornecedor", "cod. fornecedor", "codigo fabricante", "cnpj", "cnpj fornecedor"],
+  unidade: ["unidade", "un", "und", "unid", "unidade medida", "u.m.", "um", "embalagem"],
+  codigo_fornecedor_origem: ["codigo fornecedor", "cod fornecedor", "cod. fornecedor", "codigo fabricante", "cnpj", "cnpj fornecedor", "seqfornecedor", "seq fornecedor"],
   nome_fornecedor_origem: ["fornecedor", "nome fornecedor", "razao social", "fabricante", "marca"],
+  shelf_life: ["shelf life", "shelflife", "validade", "prazo validade", "vida util"],
 };
 
 export const LABEL_CAMPO: Record<CampoImportacao, string> = {
@@ -352,36 +362,255 @@ export const LABEL_CAMPO: Record<CampoImportacao, string> = {
   unidade: "Unidade",
   codigo_fornecedor_origem: "Código do fornecedor",
   nome_fornecedor_origem: "Fornecedor",
+  shelf_life: "Shelf life",
 };
+
+export const CAMPOS_OBRIGATORIOS: CampoImportacao[] = ["descricao"];
 
 function normHeader(s: string): string {
   return normalizeStrict(s ?? "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
+// ============================================================================
+// Layouts conhecidos (têm prioridade)
+// ============================================================================
+
+type LayoutConhecido = {
+  nome: string;
+  chaves: string[]; // cabeçalhos normalizados que precisam existir
+  mapa: MapeamentoColunas;
+};
+
+const LAYOUTS_CONHECIDOS: LayoutConhecido[] = [
+  {
+    nome: "Padrão ERP (seqproduto)",
+    chaves: ["seqproduto", "desccompleta"],
+    mapa: {
+      sku: "seqproduto",
+      descricao: "desccompleta",
+      codigo_fornecedor_origem: "seqfornecedor",
+      nome_fornecedor_origem: "fornecedor",
+      ean: "ean",
+      categoria: "categoria",
+      unidade: "embalagem",
+      shelf_life: "shelflife",
+    },
+  },
+];
+
+function detectarLayoutConhecido(headers: string[]): { layout: LayoutConhecido; mapa: MapeamentoColunas } | null {
+  const map = new Map<string, string>();
+  for (const h of headers) map.set(normHeader(h), h);
+  for (const layout of LAYOUTS_CONHECIDOS) {
+    if (layout.chaves.every((k) => map.has(k))) {
+      const mapa: MapeamentoColunas = {};
+      (Object.entries(layout.mapa) as [CampoImportacao, string | null | undefined][]).forEach(([campo, chave]) => {
+        if (!chave) return;
+        const real = map.get(normHeader(chave));
+        if (real) mapa[campo] = real;
+      });
+      return { layout, mapa };
+    }
+  }
+  return null;
+}
+
+// ============================================================================
+// Análise de conteúdo — detecta o tipo real de cada coluna
+// ============================================================================
+
+type PerfilColuna = {
+  coluna: string;
+  amostras: string[];
+  numericoRatio: number;
+  digitos13: number; // ratio de valores com 13 dígitos (EAN)
+  digitos14: number; // ratio de valores com 14 dígitos (DUN)
+  textoLongo: number; // ratio de valores com > 15 chars não-numéricos
+  textoCurto: number;
+  vazioRatio: number;
+  unicos: number;
+};
+
+function perfilarColunas(headers: string[], rows: Record<string, unknown>[]): Map<string, PerfilColuna> {
+  const perfis = new Map<string, PerfilColuna>();
+  const amostraTam = Math.min(rows.length, 30);
+  for (const col of headers) {
+    const amostras: string[] = [];
+    let num = 0, d13 = 0, d14 = 0, tLongo = 0, tCurto = 0, vazio = 0;
+    const set = new Set<string>();
+    for (let i = 0; i < amostraTam; i++) {
+      const raw = rows[i]?.[col];
+      const s = raw == null ? "" : String(raw).trim();
+      amostras.push(s);
+      if (s === "") { vazio++; continue; }
+      set.add(s);
+      const soDig = /^\d+$/.test(s.replace(/[\s.-]/g, ""));
+      if (soDig) {
+        num++;
+        const limpo = s.replace(/[\s.-]/g, "");
+        if (limpo.length === 13) d13++;
+        else if (limpo.length === 14) d14++;
+      } else if (s.length > 15) tLongo++;
+      else tCurto++;
+    }
+    const total = amostraTam || 1;
+    perfis.set(col, {
+      coluna: col,
+      amostras,
+      numericoRatio: num / total,
+      digitos13: d13 / total,
+      digitos14: d14 / total,
+      textoLongo: tLongo / total,
+      textoCurto: tCurto / total,
+      vazioRatio: vazio / total,
+      unicos: set.size,
+    });
+  }
+  return perfis;
+}
+
+/** Retorna score 0..1 de compatibilidade do conteúdo com o campo. */
+function scoreConteudo(campo: CampoImportacao, p: PerfilColuna): number {
+  const naoVazio = 1 - p.vazioRatio;
+  if (naoVazio < 0.2) return 0.1;
+  switch (campo) {
+    case "ean":
+      return Math.max(p.digitos13 * 1.0, p.numericoRatio * 0.4);
+    case "dun":
+      return Math.max(p.digitos14 * 1.0, p.numericoRatio * 0.3);
+    case "sku":
+    case "codigo_fornecedor_origem":
+      return p.numericoRatio > 0.5 ? 0.8 : p.textoCurto > 0.5 ? 0.6 : 0.4;
+    case "descricao":
+      return p.textoLongo > 0.4 ? 0.9 : p.textoCurto > 0.5 ? 0.5 : 0.2;
+    case "nome_fornecedor_origem":
+    case "categoria":
+      return p.textoLongo + p.textoCurto > 0.6 && p.numericoRatio < 0.3 ? 0.7 : 0.3;
+    case "unidade":
+      return p.textoCurto > 0.6 && p.unicos <= Math.max(5, p.amostras.length / 3) ? 0.8 : 0.3;
+    case "shelf_life":
+      return p.numericoRatio > 0.5 || p.textoCurto > 0.5 ? 0.5 : 0.2;
+  }
+}
+
 /**
  * Identifica automaticamente qual cabeçalho da planilha corresponde a cada campo.
- * Tolera diferenças de caixa, acentos, espaços e pontuação.
+ * Combina match de sinônimos (header) + análise de conteúdo.
  */
-export function identificarColunas(headers: string[]): MapeamentoColunas {
-  const normalized = headers.map((h) => ({ raw: h, n: normHeader(h) }));
+export function identificarColunas(headers: string[], rows: Record<string, unknown>[] = []): MapeamentoColunas {
+  return analisarColunas(headers, rows).reduce<MapeamentoColunas>((acc, c) => {
+    acc[c.campo] = c.coluna;
+    return acc;
+  }, {});
+}
+
+/**
+ * Análise completa com nível de confiança e priorização de layouts conhecidos.
+ */
+export function analisarColunas(headers: string[], rows: Record<string, unknown>[] = []): ConfiancaCampo[] {
+  const perfis = perfilarColunas(headers, rows);
+  const conhecido = detectarLayoutConhecido(headers);
   const usados = new Set<string>();
-  const mapa: MapeamentoColunas = {};
-  (Object.keys(SINONIMOS_CAMPO) as CampoImportacao[]).forEach((campo) => {
+  const resultado: ConfiancaCampo[] = [];
+
+  const campos = Object.keys(SINONIMOS_CAMPO) as CampoImportacao[];
+  for (const campo of campos) {
+    // 1) Layout conhecido tem prioridade absoluta
+    if (conhecido?.mapa[campo]) {
+      const col = conhecido.mapa[campo] as string;
+      if (!usados.has(col)) {
+        usados.add(col);
+        resultado.push({ campo, coluna: col, confianca: 1.0, motivo: `Layout: ${conhecido.layout.nome}` });
+        continue;
+      }
+    }
+
     const sinos = SINONIMOS_CAMPO[campo].map(normHeader);
-    let hit = normalized.find((h) => !usados.has(h.raw) && sinos.includes(h.n));
-    if (!hit) {
-      hit = normalized.find(
-        (h) => !usados.has(h.raw) && sinos.some((s) => s && (h.n === s || h.n.includes(s) || s.includes(h.n))),
-      );
+    let melhor: { col: string; score: number; motivo: string } | null = null;
+    for (const h of headers) {
+      if (usados.has(h)) continue;
+      const n = normHeader(h);
+      const perfil = perfis.get(h);
+      const conteudoScore = perfil ? scoreConteudo(campo, perfil) : 0;
+
+      let headerScore = 0;
+      let motivo = "";
+      if (sinos.includes(n)) { headerScore = 0.9; motivo = "cabeçalho reconhecido"; }
+      else if (sinos.some((s) => s && (n.includes(s) || s.includes(n)))) { headerScore = 0.55; motivo = "cabeçalho parcial"; }
+
+      let score = 0;
+      let msg = "";
+      if (headerScore >= 0.9 && conteudoScore >= 0.4) { score = 0.95; msg = `${motivo} + conteúdo compatível`; }
+      else if (headerScore >= 0.9) { score = 0.7; msg = `${motivo}, conteúdo divergente`; }
+      else if (headerScore >= 0.5 && conteudoScore >= 0.6) { score = 0.8; msg = `${motivo} + conteúdo compatível`; }
+      else if (headerScore >= 0.5) { score = 0.5; msg = motivo; }
+      else if (conteudoScore >= 0.8) { score = 0.55; msg = "detectado pelo conteúdo"; }
+
+      if (score > 0 && (!melhor || score > melhor.score)) {
+        melhor = { col: h, score, motivo: msg };
+      }
     }
-    if (hit) {
-      mapa[campo] = hit.raw;
-      usados.add(hit.raw);
+
+    if (melhor) {
+      usados.add(melhor.col);
+      resultado.push({ campo, coluna: melhor.col, confianca: melhor.score, motivo: melhor.motivo });
     } else {
-      mapa[campo] = null;
+      resultado.push({ campo, coluna: null, confianca: 0, motivo: "não identificado" });
     }
-  });
-  return mapa;
+  }
+  return resultado;
+}
+
+// ============================================================================
+// Layouts salvos pelo usuário (localStorage)
+// ============================================================================
+
+export type LayoutSalvo = {
+  id: string;
+  nome: string;
+  assinatura: string; // headers normalizados ordenados
+  mapa: MapeamentoColunas;
+  identificador: IdentificadorPrincipal;
+  criado_em: string;
+};
+
+const LS_KEY = "catalogo.layouts.v1";
+
+function assinaturaHeaders(headers: string[]): string {
+  return headers.map(normHeader).filter(Boolean).sort().join("|");
+}
+
+export function listarLayoutsSalvos(): LayoutSalvo[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(LS_KEY);
+    return raw ? (JSON.parse(raw) as LayoutSalvo[]) : [];
+  } catch { return []; }
+}
+
+export function encontrarLayoutSalvo(headers: string[]): LayoutSalvo | null {
+  const assin = assinaturaHeaders(headers);
+  return listarLayoutsSalvos().find((l) => l.assinatura === assin) ?? null;
+}
+
+export function salvarLayout(params: { nome: string; headers: string[]; mapa: MapeamentoColunas; identificador: IdentificadorPrincipal }): LayoutSalvo {
+  const layout: LayoutSalvo = {
+    id: crypto.randomUUID(),
+    nome: params.nome,
+    assinatura: assinaturaHeaders(params.headers),
+    mapa: params.mapa,
+    identificador: params.identificador,
+    criado_em: new Date().toISOString(),
+  };
+  const atual = listarLayoutsSalvos().filter((l) => l.assinatura !== layout.assinatura);
+  atual.unshift(layout);
+  window.localStorage.setItem(LS_KEY, JSON.stringify(atual.slice(0, 20)));
+  return layout;
+}
+
+export function removerLayoutSalvo(id: string) {
+  const atual = listarLayoutsSalvos().filter((l) => l.id !== id);
+  window.localStorage.setItem(LS_KEY, JSON.stringify(atual));
 }
 
 /**
@@ -430,10 +659,12 @@ export function criarFonteMapeada(params: {
         unidade: get(row, "unidade"),
         codigo_fornecedor_origem: get(row, "codigo_fornecedor_origem"),
         nome_fornecedor_origem: get(row, "nome_fornecedor_origem"),
+        shelf_life: get(row, "shelf_life"),
       }));
     },
   };
 }
+
 
 export function fonteBaseNotas(userId: string): FonteSync {
   return {
