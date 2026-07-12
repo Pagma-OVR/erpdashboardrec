@@ -565,7 +565,106 @@ function AvariasPage() {
           </div>
         )}
       </div>
+
+      {/* Dialog: alterar destino */}
+      <Dialog open={dialogo === "destino"} onOpenChange={(o) => !o && setDialogo(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Alterar destino</DialogTitle>
+            <DialogDescription>
+              O destino será alterado em {selectedIds.length} ocorrência(s) selecionada(s).
+            </DialogDescription>
+          </DialogHeader>
+          <Select value={novoDestino} onValueChange={(v) => setNovoDestino(v as AvariaDestino)}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {DESTINO_ORDER.map((d) => (
+                <SelectItem key={d} value={d}>{DESTINO_LABEL[d]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogo(null)}>Cancelar</Button>
+            <Button onClick={() => aplicar("destino")} disabled={bulkMutation.isPending}>
+              {bulkMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Aplicar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog: alterar status */}
+      <Dialog open={dialogo === "status"} onOpenChange={(o) => !o && setDialogo(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Alterar status</DialogTitle>
+            <DialogDescription>
+              O status será alterado em {selectedIds.length} ocorrência(s) selecionada(s).
+            </DialogDescription>
+          </DialogHeader>
+          <Select value={novoStatus} onValueChange={(v) => setNovoStatus(v as AvariaStatus)}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_ORDER.map((s) => (
+                <SelectItem key={s} value={s}>{STATUS_LABEL[s]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogo(null)}>Cancelar</Button>
+            <Button onClick={() => aplicar("status")} disabled={bulkMutation.isPending}>
+              {bulkMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Aplicar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirmar finalizar */}
+      <AlertDialog open={dialogo === "finalizar"} onOpenChange={(o) => !o && setDialogo(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Finalizar ocorrências</AlertDialogTitle>
+            <AlertDialogDescription>
+              Marcar {selectedIds.length} ocorrência(s) como finalizada(s)?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => aplicar("finalizar")} disabled={bulkMutation.isPending}>
+              Finalizar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Confirmar exclusão */}
+      <AlertDialog open={dialogo === "excluir"} onOpenChange={(o) => !o && setDialogo(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir ocorrências</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita. {selectedIds.length} ocorrência(s) serão excluídas permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => aplicar("excluir")}
+              disabled={bulkMutation.isPending}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+
   );
 }
 
