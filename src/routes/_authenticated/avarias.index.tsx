@@ -439,6 +439,29 @@ function AvariasPage() {
           </Select>
         </div>
 
+        {selectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2">
+            <span className="text-sm font-medium mr-2">
+              {selectedIds.length} selecionada(s)
+            </span>
+            <Button size="sm" variant="outline" onClick={() => setDialogo("destino")} disabled={bulkMutation.isPending}>
+              <Target className="h-3.5 w-3.5 mr-1.5" /> Alterar destino
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setDialogo("status")} disabled={bulkMutation.isPending}>
+              <Flag className="h-3.5 w-3.5 mr-1.5" /> Alterar status
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setDialogo("finalizar")} disabled={bulkMutation.isPending}>
+              <CheckSquare className="h-3.5 w-3.5 mr-1.5" /> Finalizar ocorrências
+            </Button>
+            <Button size="sm" variant="destructive" onClick={() => setDialogo("excluir")} disabled={bulkMutation.isPending}>
+              <Trash2 className="h-3.5 w-3.5 mr-1.5" /> Excluir
+            </Button>
+            <Button size="sm" variant="ghost" onClick={clearSelection} disabled={bulkMutation.isPending} className="ml-auto">
+              <X className="h-3.5 w-3.5 mr-1.5" /> Limpar
+            </Button>
+          </div>
+        )}
+
         {isLoading ? (
           <div className="py-12 text-center text-muted-foreground">
             <Loader2 className="h-6 w-6 mx-auto animate-spin" />
@@ -453,6 +476,13 @@ function AvariasPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left border-b text-muted-foreground text-xs uppercase">
+                  <th className="py-2 px-3 font-medium w-8">
+                    <Checkbox
+                      checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                      onCheckedChange={toggleAll}
+                      aria-label="Selecionar todas"
+                    />
+                  </th>
                   <th className="py-2 px-3 font-medium">Data</th>
                   <th className="py-2 px-3 font-medium">Produto</th>
                   <th className="py-2 px-3 font-medium">SKU / EAN</th>
@@ -465,6 +495,7 @@ function AvariasPage() {
                   <th className="py-2 px-3 font-medium text-right">Ações</th>
                 </tr>
               </thead>
+
               <tbody>
                 {filtered.map((a) => {
                   const dias = diasEmAberto(a);
