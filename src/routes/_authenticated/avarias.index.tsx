@@ -501,10 +501,18 @@ function AvariasPage() {
                   const dias = diasEmAberto(a);
                   const dmov = diasUltimaMovimentacao(a);
                   return (
-                    <tr key={a.id} className="border-b last:border-0 hover:bg-muted/30">
+                    <tr key={a.id} className={`border-b last:border-0 hover:bg-muted/30 ${selected.has(a.id) ? "bg-primary/5" : ""}`}>
+                      <td className="py-3 px-3">
+                        <Checkbox
+                          checked={selected.has(a.id)}
+                          onCheckedChange={() => toggleOne(a.id)}
+                          aria-label={`Selecionar ${a.produto}`}
+                        />
+                      </td>
                       <td className="py-3 px-3 text-muted-foreground whitespace-nowrap">
                         {formatDate(a.data_registro)}
                       </td>
+
                       <td className="py-3 px-3 font-medium">
                         <div className="truncate max-w-[220px]" title={a.produto}>
                           {a.produto}
