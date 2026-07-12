@@ -304,52 +304,155 @@ export type FonteSync = {
   carregar: () => Promise<ProdutoImportado[]>;
 };
 
+export type CampoImportacao =
+  | "sku"
+  | "descricao"
+  | "ean"
+  | "dun"
+  | "categoria"
+  | "unidade"
+  | "codigo_fornecedor_origem"
+  | "nome_fornecedor_origem";
+
+export type MapeamentoColunas = Partial<Record<CampoImportacao, string | null>>;
+
+export type ErroLinha = { linha: number; motivo: string };
+
+export type ResultadoSync = {
+  registro: ProdutoOrigemSync;
+  total: number;
+  novos: number;
+  atualizados: number;
+  ignorados: number;
+  erros: ErroLinha[];
+};
+
 /**
- * Fonte inicial: importa produtos únicos a partir das notas fiscais existentes.
- * Não sobrescreve produtos já cadastrados manualmente; apenas insere os novos.
+ * Sinônimos conhecidos para reconhecimento automático de cabeçalhos.
+ * A comparação é feita depois de normalizar (lower, sem acento, sem pontuação).
  */
+export const SINONIMOS_CAMPO: Record<CampoImportacao, string[]> = {
+  sku: ["sku", "codigo", "codigo produto", "cod produto", "cod. produto", "item", "codigo item", "codigo interno", "ref", "referencia"],
+  descricao: ["descricao", "descricao produto", "produto", "nome", "nome produto", "descricao do produto"],
+  ean: ["ean", "gtin", "gtin13", "gtin 13", "codigo de barras", "codigo barras", "codigo barra", "cod barras", "barras"],
+  dun: ["dun", "dun14", "gtin caixa", "gtin14", "gtin 14", "codigo caixa", "cod caixa", "codigo dun"],
+  categoria: ["categoria", "familia", "grupo", "departamento", "secao"],
+  unidade: ["unidade", "un", "und", "unid", "unidade medida", "u.m.", "um"],
+  codigo_fornecedor_origem: ["codigo fornecedor", "cod fornecedor", "cod. fornecedor", "codigo fabricante", "cnpj", "cnpj fornecedor"],
+  nome_fornecedor_origem: ["fornecedor", "nome fornecedor", "razao social", "fabricante", "marca"],
+};
+
+export const LABEL_CAMPO: Record<CampoImportacao, string> = {
+  sku: "SKU",
+  descricao: "Descrição",
+  ean: "EAN",
+  dun: "DUN",
+  categoria: "Categoria",
+  unidade: "Unidade",
+  codigo_fornecedor_origem: "Código do fornecedor",
+  nome_fornecedor_origem: "Fornecedor",
+};
+
+function normHeader(s: string): string {
+  return normalizeStrict(s ?? "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Identifica automaticamente qual cabeçalho da planilha corresponde a cada campo.
+ * Tolera diferenças de caixa, acentos, espaços e pontuação.
+ */
+export function identificarColunas(headers: string[]): MapeamentoColunas {
+  const normalized = headers.map((h) => ({ raw: h, n: normHeader(h) }));
+  const usados = new Set<string>();
+  const mapa: MapeamentoColunas = {};
+  (Object.keys(SINONIMOS_CAMPO) as CampoImportacao[]).forEach((campo) => {
+    const sinos = SINONIMOS_CAMPO[campo].map(normHeader);
+    let hit = normalized.find((h) => !usados.has(h.raw) && sinos.includes(h.n));
+    if (!hit) {
+      hit = normalized.find(
+        (h) => !usados.has(h.raw) && sinos.some((s) => s && (h.n === s || h.n.includes(s) || s.includes(h.n))),
+      );
+    }
+    if (hit) {
+      mapa[campo] = hit.raw;
+      usados.add(hit.raw);
+    } else {
+      mapa[campo] = null;
+    }
+  });
+  return mapa;
+}
+
+/**
+ * Lê um arquivo .xlsx e devolve cabeçalhos + linhas cruas.
+ * Ignora linhas totalmente vazias.
+ */
+export async function parseExcel(file: File): Promise<{ headers: string[]; rows: Record<string, unknown>[] }> {
+  const XLSX = await import("xlsx");
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: "array" });
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  if (!sheet) return { headers: [], rows: [] };
+  const raw = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "", raw: false });
+  const headers = raw.length > 0 ? Object.keys(raw[0]) : [];
+  const rows = raw.filter((r) => Object.values(r).some((v) => String(v ?? "").trim() !== ""));
+  return { headers, rows };
+}
+
+/**
+ * Constrói uma fonte de sincronização a partir de linhas + mapeamento.
+ * Reutilizável por qualquer conector (Excel, CSV, API, ERP).
+ */
+export function criarFonteMapeada(params: {
+  tipo: ProdutoOrigemSync["tipo"];
+  descricao: string;
+  rows: Record<string, unknown>[];
+  mapa: MapeamentoColunas;
+}): FonteSync {
+  return {
+    tipo: params.tipo,
+    descricao: params.descricao,
+    carregar: async () => {
+      const get = (row: Record<string, unknown>, campo: CampoImportacao): string | null => {
+        const col = params.mapa[campo];
+        if (!col) return null;
+        const v = row[col];
+        const s = v == null ? "" : String(v).trim();
+        return s === "" ? null : s;
+      };
+      return params.rows.map<ProdutoImportado>((row) => ({
+        sku: get(row, "sku"),
+        descricao: get(row, "descricao") ?? "",
+        ean: get(row, "ean"),
+        dun: get(row, "dun"),
+        categoria: get(row, "categoria"),
+        unidade: get(row, "unidade"),
+        codigo_fornecedor_origem: get(row, "codigo_fornecedor_origem"),
+        nome_fornecedor_origem: get(row, "nome_fornecedor_origem"),
+      }));
+    },
+  };
+}
+
 export function fonteBaseNotas(userId: string): FonteSync {
   return {
     tipo: "notas",
     descricao: "Base de produtos extraída das notas fiscais existentes",
     carregar: async () => {
-      // Neste sistema, as notas armazenam fornecedor e observações — não itens.
-      // Como stub inicial, retornamos vazio; o usuário pode importar Excel/CSV
-      // posteriormente. A interface abaixo já está pronta para receber outros
-      // adaptadores (Excel, CSV, API, ERP).
       void userId;
       return [];
     },
   };
 }
 
-export function fonteExcelStub(): FonteSync {
-  return {
-    tipo: "excel",
-    descricao: "Importação via Excel (em preparação)",
-    carregar: async () => [],
-  };
-}
 export function fonteCsvStub(): FonteSync {
-  return {
-    tipo: "csv",
-    descricao: "Importação via CSV (em preparação)",
-    carregar: async () => [],
-  };
+  return { tipo: "csv", descricao: "Importação via CSV (em preparação)", carregar: async () => [] };
 }
 export function fonteApiStub(): FonteSync {
-  return {
-    tipo: "api",
-    descricao: "Sincronização via API (em preparação)",
-    carregar: async () => [],
-  };
+  return { tipo: "api", descricao: "Sincronização via API (em preparação)", carregar: async () => [] };
 }
 export function fonteErpStub(): FonteSync {
-  return {
-    tipo: "erp",
-    descricao: "Sincronização com ERP (em preparação)",
-    carregar: async () => [],
-  };
+  return { tipo: "erp", descricao: "Sincronização com ERP (em preparação)", carregar: async () => [] };
 }
 
 export async function listarSyncs(): Promise<ProdutoOrigemSync[]> {
@@ -362,66 +465,65 @@ export async function listarSyncs(): Promise<ProdutoOrigemSync[]> {
   return ((data ?? []) as unknown) as ProdutoOrigemSync[];
 }
 
+export type IdentificadorPrincipal = "sku" | "ean" | "dun";
+
 /**
- * Executa uma sincronização: aplica upsert lógico contra o catálogo,
- * conciliando fornecedores, sem duplicar produtos existentes.
- * Chave de dedup: EAN > DUN > SKU > (descrição normalizada + fornecedor).
+ * Executa sincronização com relatório detalhado.
+ * - Ignora linhas sem descrição.
+ * - Continua em caso de erro numa linha; agrega em `erros`.
+ * - Identificador principal padrão é SKU; fallback nos demais códigos.
  */
 export async function executarSync(params: {
   userId: string;
   fonte: FonteSync;
-}): Promise<ProdutoOrigemSync> {
+  identificadorPrincipal?: IdentificadorPrincipal;
+}): Promise<ResultadoSync> {
+  const principal = params.identificadorPrincipal ?? "sku";
   const registros = await params.fonte.carregar();
   let novos = 0;
   let atualizados = 0;
+  let ignorados = 0;
+  const erros: ErroLinha[] = [];
 
-  for (const r of registros) {
-    // Concilia fornecedor
-    const { fornecedor_id } = await conciliarFornecedor({
-      nomeOrigem: r.nome_fornecedor_origem,
-      codigoOrigem: r.codigo_fornecedor_origem,
-    });
+  const acharPor = async (campo: "sku" | "ean" | "dun", valor: string) => {
+    const { data } = await supabase
+      .from("produtos_catalogo" as never)
+      .select("id")
+      .eq(campo, valor)
+      .limit(1)
+      .maybeSingle();
+    const row = data as unknown as { id: string } | null;
+    return row?.id ?? null;
+  };
 
-    // Tenta localizar existente
-    let existenteId: string | null = null;
-    if (r.ean) {
-      const { data } = await supabase
-        .from("produtos_catalogo" as never)
-        .select("id")
-        .eq("ean", r.ean)
-        .limit(1)
-        .maybeSingle();
-      const row = data as unknown as { id: string } | null;
-      existenteId = row?.id ?? null;
-    }
-    if (!existenteId && r.sku) {
-      const { data } = await supabase
-        .from("produtos_catalogo" as never)
-        .select("id")
-        .eq("sku", r.sku)
-        .limit(1)
-        .maybeSingle();
-      const row = data as unknown as { id: string } | null;
-      existenteId = row?.id ?? null;
-    }
+  for (let i = 0; i < registros.length; i++) {
+    const r = registros[i];
+    const linha = i + 2;
+    try {
+      if (!r.descricao || !r.descricao.trim()) {
+        ignorados += 1;
+        continue;
+      }
 
-    if (existenteId) {
-      await atualizarProduto(existenteId, {
-        descricao: r.descricao,
-        ean: r.ean ?? null,
-        dun: r.dun ?? null,
-        categoria: r.categoria ?? null,
-        unidade: r.unidade ?? null,
-        codigo_fornecedor_origem: r.codigo_fornecedor_origem ?? null,
-        nome_fornecedor_origem: r.nome_fornecedor_origem ?? null,
-        fornecedor_id,
+      const { fornecedor_id } = await conciliarFornecedor({
+        nomeOrigem: r.nome_fornecedor_origem,
+        codigoOrigem: r.codigo_fornecedor_origem,
       });
-      atualizados += 1;
-    } else {
-      await criarProduto({
-        criado_por: params.userId,
+
+      let existenteId: string | null = null;
+      const ordem = ([principal, "sku", "ean", "dun"] as const).filter(
+        (c, idx, arr) => arr.indexOf(c) === idx,
+      );
+      for (const campo of ordem) {
+        const v = r[campo];
+        if (!v) continue;
+        existenteId = await acharPor(campo, v);
+        if (existenteId) break;
+      }
+
+      const payload = {
+        descricao: r.descricao,
         sku: r.sku ?? null,
-        descricao: r.descricao,
         ean: r.ean ?? null,
         dun: r.dun ?? null,
         categoria: r.categoria ?? null,
@@ -429,8 +531,17 @@ export async function executarSync(params: {
         codigo_fornecedor_origem: r.codigo_fornecedor_origem ?? null,
         nome_fornecedor_origem: r.nome_fornecedor_origem ?? null,
         fornecedor_id,
-      });
-      novos += 1;
+      };
+
+      if (existenteId) {
+        await atualizarProduto(existenteId, payload);
+        atualizados += 1;
+      } else {
+        await criarProduto({ criado_por: params.userId, ...payload });
+        novos += 1;
+      }
+    } catch (err) {
+      erros.push({ linha, motivo: err instanceof Error ? err.message : "Erro desconhecido" });
     }
   }
 
@@ -447,5 +558,12 @@ export async function executarSync(params: {
     .select("*")
     .single();
   if (error) throw error;
-  return data as unknown as ProdutoOrigemSync;
+  return {
+    registro: data as unknown as ProdutoOrigemSync,
+    total: registros.length,
+    novos,
+    atualizados,
+    ignorados,
+    erros,
+  };
 }
