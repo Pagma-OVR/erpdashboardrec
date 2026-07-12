@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   PackageX,
   Plus,
@@ -12,10 +12,17 @@ import {
   CheckCircle2,
   Truck,
   ArrowRight,
+  Trash2,
+  Target,
+  Flag,
+  CheckSquare,
+  X,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -24,7 +31,27 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   listar,
+  atualizar,
+  remover,
   STATUS_LABEL,
   STATUS_ORDER,
   DESTINO_LABEL,
@@ -40,6 +67,7 @@ import {
 } from "@/services/avarias.service";
 import { listarFornecedores, normalizarFornecedor, normalizeSearch } from "@/lib/notas";
 import { formatDate } from "@/services/format";
+
 
 export const Route = createFileRoute("/_authenticated/avarias/")({
   head: () => ({
