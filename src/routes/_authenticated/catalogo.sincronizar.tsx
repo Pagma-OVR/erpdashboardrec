@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -11,6 +11,9 @@ import {
   CheckCircle2,
   AlertCircle,
   X,
+  Save,
+  Trash2,
+  Sparkles,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -35,14 +38,21 @@ import {
   executarSync,
   listarSyncs,
   parseExcel,
-  identificarColunas,
+  analisarColunas,
   criarFonteMapeada,
   LABEL_CAMPO,
+  CAMPOS_OBRIGATORIOS,
+  encontrarLayoutSalvo,
+  listarLayoutsSalvos,
+  salvarLayout,
+  removerLayoutSalvo,
   type ProdutoOrigemSync,
   type MapeamentoColunas,
   type CampoImportacao,
   type ResultadoSync,
   type IdentificadorPrincipal,
+  type ConfiancaCampo,
+  type LayoutSalvo,
 } from "@/services/catalogo.service";
 
 export const Route = createFileRoute("/_authenticated/catalogo/sincronizar")({
@@ -68,9 +78,10 @@ const CAMPOS_ORDEM: CampoImportacao[] = [
   "codigo_fornecedor_origem",
   "categoria",
   "unidade",
+  "shelf_life",
 ];
 
-const CAMPOS_OBRIGATORIOS: CampoImportacao[] = ["descricao"];
+const CONFIANCA_LIMITE = 0.7;
 
 function SincronizarPage() {
   const qc = useQueryClient();
@@ -79,10 +90,15 @@ function SincronizarPage() {
   const [headers, setHeaders] = useState<string[]>([]);
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [mapa, setMapa] = useState<MapeamentoColunas>({});
+  const [analise, setAnalise] = useState<ConfiancaCampo[]>([]);
   const [principal, setPrincipal] = useState<IdentificadorPrincipal>("sku");
+  const [layoutAplicado, setLayoutAplicado] = useState<LayoutSalvo | null>(null);
   const [parsing, setParsing] = useState(false);
   const [running, setRunning] = useState(false);
   const [resultado, setResultado] = useState<ResultadoSync | null>(null);
+  const [layoutsSalvos, setLayoutsSalvos] = useState<LayoutSalvo[]>([]);
+
+  useEffect(() => { setLayoutsSalvos(listarLayoutsSalvos()); }, []);
 
   const { data: syncs = [] } = useQuery<ProdutoOrigemSync[]>({
     queryKey: ["catalogo", "syncs"],
@@ -98,7 +114,24 @@ function SincronizarPage() {
       setFile(f);
       setHeaders(hs);
       setRows(rs);
-      setMapa(identificarColunas(hs));
+      // Layout salvo tem prioridade máxima
+      const salvo = encontrarLayoutSalvo(hs);
+      if (salvo) {
+        setMapa(salvo.mapa);
+        setPrincipal(salvo.identificador);
+        setLayoutAplicado(salvo);
+        setAnalise(
+          (Object.keys(salvo.mapa) as CampoImportacao[]).map((c) => ({
+            campo: c, coluna: salvo.mapa[c] ?? null, confianca: 1, motivo: `Layout salvo: ${salvo.nome}`,
+          })),
+        );
+        toast.success(`Layout "${salvo.nome}" aplicado automaticamente`);
+      } else {
+        const a = analisarColunas(hs, rs);
+        setAnalise(a);
+        setMapa(a.reduce<MapeamentoColunas>((acc, c) => { acc[c.campo] = c.coluna; return acc; }, {}));
+        setLayoutAplicado(null);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Falha ao ler arquivo");
     } finally {
@@ -111,15 +144,24 @@ function SincronizarPage() {
     setHeaders([]);
     setRows([]);
     setMapa({});
+    setAnalise([]);
     setResultado(null);
+    setLayoutAplicado(null);
     if (inputRef.current) inputRef.current.value = "";
   };
 
-  const detectados = useMemo(
-    () => CAMPOS_ORDEM.filter((c) => mapa[c]).length,
-    [mapa],
-  );
+  const infoPorCampo = useMemo(() => {
+    const m = new Map<CampoImportacao, ConfiancaCampo>();
+    analise.forEach((c) => m.set(c.campo, c));
+    return m;
+  }, [analise]);
+
+  const camposMapeados = CAMPOS_ORDEM.filter((c) => mapa[c]);
   const obrigatoriosOK = CAMPOS_OBRIGATORIOS.every((c) => mapa[c]);
+  const revisao = camposMapeados.filter((c) => {
+    const info = infoPorCampo.get(c);
+    return info && info.confianca < CONFIANCA_LIMITE;
+  });
 
   const executar = async () => {
     if (!obrigatoriosOK) {
@@ -139,13 +181,26 @@ function SincronizarPage() {
       });
       const res = await executarSync({ userId, fonte, identificadorPrincipal: principal });
       setResultado(res);
-      toast.success(`${res.novos} novos, ${res.atualizados} atualizados`);
+      toast.success(`${res.novos} novos · ${res.atualizados} atualizados · ${res.inalterados} inalterados`);
       qc.invalidateQueries({ queryKey: ["catalogo"] });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro na sincronização");
     } finally {
       setRunning(false);
     }
+  };
+
+  const salvarLayoutAtual = () => {
+    const nome = window.prompt("Nome deste layout:", file?.name?.replace(/\.[^.]+$/, "") ?? "Meu layout");
+    if (!nome?.trim()) return;
+    salvarLayout({ nome: nome.trim(), headers, mapa, identificador: principal });
+    setLayoutsSalvos(listarLayoutsSalvos());
+    toast.success("Layout salvo");
+  };
+
+  const excluirLayout = (id: string) => {
+    removerLayoutSalvo(id);
+    setLayoutsSalvos(listarLayoutsSalvos());
   };
 
   return (
@@ -160,7 +215,7 @@ function SincronizarPage() {
           <RefreshCcw className="h-7 w-7 text-primary" /> Sincronizar catálogo
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Importe planilhas de qualquer layout — as colunas são reconhecidas automaticamente.
+          Reconhecimento inteligente de colunas por cabeçalho, conteúdo e layouts conhecidos.
         </p>
       </div>
 
@@ -173,7 +228,7 @@ function SincronizarPage() {
           <label className="flex flex-col items-center justify-center gap-2 py-8 border-2 border-dashed rounded-lg cursor-pointer hover:bg-accent/40 transition">
             <Upload className="h-8 w-8 text-muted-foreground" />
             <span className="text-sm font-medium">Selecionar arquivo .xlsx</span>
-            <span className="text-xs text-muted-foreground">Cabeçalhos serão detectados automaticamente</span>
+            <span className="text-xs text-muted-foreground">Colunas e conteúdo serão analisados automaticamente</span>
             <Input
               ref={inputRef}
               type="file"
@@ -191,7 +246,8 @@ function SincronizarPage() {
             <div className="flex-1 min-w-0">
               <div className="text-sm font-medium truncate">{file.name}</div>
               <div className="text-xs text-muted-foreground">
-                {rows.length} linhas · {headers.length} colunas · {detectados} campos reconhecidos
+                {rows.length} linhas · {headers.length} colunas · {camposMapeados.length} campos mapeados
+                {layoutAplicado && ` · Layout: ${layoutAplicado.nome}`}
               </div>
             </div>
             <Button variant="ghost" size="sm" onClick={reset}>
@@ -201,7 +257,7 @@ function SincronizarPage() {
         )}
         {parsing && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground mt-3">
-            <Loader2 className="h-4 w-4 animate-spin" /> Lendo planilha...
+            <Loader2 className="h-4 w-4 animate-spin" /> Analisando planilha...
           </div>
         )}
       </div>
@@ -209,21 +265,43 @@ function SincronizarPage() {
       {/* Mapeamento */}
       {file && headers.length > 0 && (
         <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-sm">
-          <h2 className="font-semibold mb-1">Mapeamento de colunas</h2>
-          <p className="text-xs text-muted-foreground mb-4">
-            Ajuste manualmente se algum campo foi identificado incorretamente.
-          </p>
+          <div className="flex items-start justify-between gap-3 mb-3">
+            <div>
+              <h2 className="font-semibold">Mapeamento de colunas</h2>
+              <p className="text-xs text-muted-foreground">
+                Campos destacados em amarelo têm baixa confiança e precisam de revisão.
+              </p>
+            </div>
+            <Button variant="outline" size="sm" onClick={salvarLayoutAtual} disabled={!obrigatoriosOK}>
+              <Save className="h-3.5 w-3.5 mr-1.5" /> Salvar layout
+            </Button>
+          </div>
+
+          {revisao.length > 0 && (
+            <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span><strong>{revisao.length}</strong> campo(s) com baixa confiança — confira: {revisao.map((c) => LABEL_CAMPO[c]).join(", ")}.</span>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {CAMPOS_ORDEM.map((campo) => {
-              const detectado = mapa[campo];
+              const detectado = mapa[campo] ?? null;
+              const info = infoPorCampo.get(campo);
               const obrigatorio = CAMPOS_OBRIGATORIOS.includes(campo);
+              const baixa = detectado && info && info.confianca < CONFIANCA_LIMITE;
+              const alta = detectado && info && info.confianca >= CONFIANCA_LIMITE;
               return (
-                <div key={campo} className="space-y-1">
+                <div key={campo} className={`space-y-1 rounded-md p-2 -m-2 ${baixa ? "bg-amber-50 dark:bg-amber-950/20 ring-1 ring-amber-300" : ""}`}>
                   <label className="text-xs font-medium flex items-center gap-1.5">
                     {LABEL_CAMPO[campo]}
                     {obrigatorio && <span className="text-destructive">*</span>}
-                    {detectado && (
-                      <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                    {alta && <CheckCircle2 className="h-3 w-3 text-emerald-600" />}
+                    {baixa && <AlertCircle className="h-3 w-3 text-amber-600" />}
+                    {info && detectado && (
+                      <span className="ml-auto text-[10px] font-normal text-muted-foreground tabular-nums">
+                        {Math.round(info.confianca * 100)}%
+                      </span>
                     )}
                   </label>
                   <Select
@@ -242,6 +320,9 @@ function SincronizarPage() {
                       ))}
                     </SelectContent>
                   </Select>
+                  {info?.motivo && detectado && (
+                    <p className="text-[10px] text-muted-foreground">{info.motivo}</p>
+                  )}
                 </div>
               );
             })}
@@ -260,19 +341,19 @@ function SincronizarPage() {
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
-              Produtos existentes serão atualizados; novos serão criados.
+              Produtos existentes serão atualizados apenas quando houver mudança real.
             </p>
           </div>
 
           {/* Pré-visualização */}
-          {rows.length > 0 && (
+          {rows.length > 0 && camposMapeados.length > 0 && (
             <div className="mt-5">
               <div className="text-xs font-medium mb-2">Pré-visualização (primeiras 5 linhas)</div>
               <div className="border rounded-lg overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      {CAMPOS_ORDEM.filter((c) => mapa[c]).map((c) => (
+                      {camposMapeados.map((c) => (
                         <TableHead key={c} className="whitespace-nowrap">{LABEL_CAMPO[c]}</TableHead>
                       ))}
                     </TableRow>
@@ -280,7 +361,7 @@ function SincronizarPage() {
                   <TableBody>
                     {rows.slice(0, 5).map((r, i) => (
                       <TableRow key={i}>
-                        {CAMPOS_ORDEM.filter((c) => mapa[c]).map((c) => (
+                        {camposMapeados.map((c) => (
                           <TableCell key={c} className="text-xs whitespace-nowrap">
                             {String(r[mapa[c] as string] ?? "")}
                           </TableCell>
@@ -308,10 +389,11 @@ function SincronizarPage() {
           <h2 className="font-semibold mb-3 flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-emerald-600" /> Relatório da importação
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 text-center">
             <Stat label="Processados" value={resultado.total} />
             <Stat label="Novos" value={resultado.novos} tone="emerald" />
             <Stat label="Atualizados" value={resultado.atualizados} tone="blue" />
+            <Stat label="Inalterados" value={resultado.inalterados} tone="muted" />
             <Stat label="Ignorados" value={resultado.ignorados} tone="muted" />
             <Stat label="Com erro" value={resultado.erros.length} tone={resultado.erros.length ? "red" : "muted"} />
           </div>
@@ -330,6 +412,30 @@ function SincronizarPage() {
               </ul>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Layouts salvos */}
+      {layoutsSalvos.length > 0 && (
+        <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-sm">
+          <h2 className="font-semibold mb-3 flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary" /> Layouts salvos
+          </h2>
+          <ul className="divide-y">
+            {layoutsSalvos.map((l) => (
+              <li key={l.id} className="py-2 flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium">{l.nome}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {Object.keys(l.mapa).filter((k) => l.mapa[k as CampoImportacao]).length} campos · id principal: {l.identificador.toUpperCase()}
+                  </div>
+                </div>
+                <Button variant="ghost" size="sm" onClick={() => excluirLayout(l.id)}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
