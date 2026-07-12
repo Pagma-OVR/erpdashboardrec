@@ -189,6 +189,76 @@ function AvariasPage() {
     periodo,
   ]);
 
+  // ---- Seleção múltipla + ações em massa ----
+  const queryClient = useQueryClient();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [dialogo, setDialogo] = useState<null | "destino" | "status" | "excluir" | "finalizar">(null);
+  const [novoDestino, setNovoDestino] = useState<AvariaDestino>("aguardando_definicao");
+  const [novoStatus, setNovoStatus] = useState<AvariaStatus>("em_analise");
+
+  const filteredIds = useMemo(() => filtered.map((a) => a.id), [filtered]);
+  const selectedIds = useMemo(() => filteredIds.filter((id) => selected.has(id)), [filteredIds, selected]);
+  const allSelected = filteredIds.length > 0 && filteredIds.every((id) => selected.has(id));
+  const someSelected = selectedIds.length > 0 && !allSelected;
+
+  function toggleAll() {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (allSelected) {
+        for (const id of filteredIds) next.delete(id);
+      } else {
+        for (const id of filteredIds) next.add(id);
+      }
+      return next;
+    });
+  }
+  function toggleOne(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+  function clearSelection() {
+    setSelected(new Set());
+  }
+
+  const bulkMutation = useMutation({
+    mutationFn: async (op: {
+      tipo: "destino" | "status" | "excluir" | "finalizar";
+      ids: string[];
+      destino?: AvariaDestino;
+      status?: AvariaStatus;
+    }) => {
+      const results = await Promise.allSettled(
+        op.ids.map((id) => {
+          if (op.tipo === "excluir") return remover(id);
+          if (op.tipo === "destino") return atualizar(id, { destino_previsto: op.destino! });
+          if (op.tipo === "finalizar") return atualizar(id, { status: "finalizado" });
+          return atualizar(id, { status: op.status! });
+        }),
+      );
+      const ok = results.filter((r) => r.status === "fulfilled").length;
+      const fail = results.length - ok;
+      return { ok, fail };
+    },
+    onSuccess: ({ ok, fail }) => {
+      queryClient.invalidateQueries({ queryKey: ["avarias"] });
+      if (fail === 0) toast.success(`${ok} ocorrência(s) atualizada(s).`);
+      else toast.warning(`${ok} atualizada(s), ${fail} com erro.`);
+      clearSelection();
+      setDialogo(null);
+    },
+    onError: (e: Error) => toast.error(e.message || "Falha na operação em massa."),
+  });
+
+  function aplicar(tipo: "destino" | "status" | "excluir" | "finalizar") {
+    if (selectedIds.length === 0) return;
+    bulkMutation.mutate({ tipo, ids: selectedIds, destino: novoDestino, status: novoStatus });
+  }
+
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
