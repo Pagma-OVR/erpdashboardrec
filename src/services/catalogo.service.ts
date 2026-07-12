@@ -714,18 +714,41 @@ export async function executarSync(params: {
   const registros = await params.fonte.carregar();
   let novos = 0;
   let atualizados = 0;
+  let inalterados = 0;
   let ignorados = 0;
   const erros: ErroLinha[] = [];
 
-  const acharPor = async (campo: "sku" | "ean" | "dun", valor: string) => {
+  type Existente = {
+    id: string;
+    descricao: string | null;
+    sku: string | null;
+    ean: string | null;
+    dun: string | null;
+    categoria: string | null;
+    unidade: string | null;
+    codigo_fornecedor_origem: string | null;
+    nome_fornecedor_origem: string | null;
+    fornecedor_id: string | null;
+    atributos: Record<string, unknown> | null;
+  };
+
+  const CAMPOS_SELECT = "id,descricao,sku,ean,dun,categoria,unidade,codigo_fornecedor_origem,nome_fornecedor_origem,fornecedor_id,atributos";
+
+  const acharPor = async (campo: "sku" | "ean" | "dun", valor: string): Promise<Existente | null> => {
     const { data } = await supabase
       .from("produtos_catalogo" as never)
-      .select("id")
+      .select(CAMPOS_SELECT)
       .eq(campo, valor)
       .limit(1)
       .maybeSingle();
-    const row = data as unknown as { id: string } | null;
-    return row?.id ?? null;
+    return (data as unknown as Existente | null) ?? null;
+  };
+
+  const mesmoValor = (a: unknown, b: unknown) => {
+    const na = a == null || a === "" ? null : a;
+    const nb = b == null || b === "" ? null : b;
+    if (na === null && nb === null) return true;
+    return String(na) === String(nb);
   };
 
   for (let i = 0; i < registros.length; i++) {
@@ -742,16 +765,21 @@ export async function executarSync(params: {
         codigoOrigem: r.codigo_fornecedor_origem,
       });
 
-      let existenteId: string | null = null;
+      let existente: Existente | null = null;
       const ordem = ([principal, "sku", "ean", "dun"] as const).filter(
         (c, idx, arr) => arr.indexOf(c) === idx,
       );
       for (const campo of ordem) {
         const v = r[campo];
         if (!v) continue;
-        existenteId = await acharPor(campo, v);
-        if (existenteId) break;
+        existente = await acharPor(campo, v);
+        if (existente) break;
       }
+
+      const atributosNovo: Record<string, unknown> = {
+        ...(existente?.atributos ?? {}),
+      };
+      if (r.shelf_life != null) atributosNovo.shelf_life = r.shelf_life;
 
       const payload = {
         descricao: r.descricao,
@@ -763,11 +791,23 @@ export async function executarSync(params: {
         codigo_fornecedor_origem: r.codigo_fornecedor_origem ?? null,
         nome_fornecedor_origem: r.nome_fornecedor_origem ?? null,
         fornecedor_id,
+        atributos: atributosNovo,
       };
 
-      if (existenteId) {
-        await atualizarProduto(existenteId, payload);
-        atualizados += 1;
+      if (existente) {
+        const camposComparar: (keyof typeof payload)[] = [
+          "descricao", "sku", "ean", "dun", "categoria", "unidade",
+          "codigo_fornecedor_origem", "nome_fornecedor_origem", "fornecedor_id",
+        ];
+        const mudou =
+          camposComparar.some((c) => !mesmoValor(payload[c], (existente as unknown as Record<string, unknown>)[c])) ||
+          JSON.stringify(existente.atributos ?? {}) !== JSON.stringify(atributosNovo);
+        if (!mudou) {
+          inalterados += 1;
+        } else {
+          await atualizarProduto(existente.id, payload);
+          atualizados += 1;
+        }
       } else {
         await criarProduto({ criado_por: params.userId, ...payload });
         novos += 1;
@@ -795,7 +835,9 @@ export async function executarSync(params: {
     total: registros.length,
     novos,
     atualizados,
+    inalterados,
     ignorados,
     erros,
   };
 }
+
