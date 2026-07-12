@@ -64,6 +64,7 @@ export type ProdutoImportado = {
   unidade?: string | null;
   codigo_fornecedor_origem?: string | null;
   nome_fornecedor_origem?: string | null;
+  shelf_life?: string | null;
 };
 
 // ============================================================================
