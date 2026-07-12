@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   PackageX,
   Plus,
@@ -12,10 +12,17 @@ import {
   CheckCircle2,
   Truck,
   ArrowRight,
+  Trash2,
+  Target,
+  Flag,
+  CheckSquare,
+  X,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -24,7 +31,27 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   listar,
+  atualizar,
+  remover,
   STATUS_LABEL,
   STATUS_ORDER,
   DESTINO_LABEL,
@@ -40,6 +67,7 @@ import {
 } from "@/services/avarias.service";
 import { listarFornecedores, normalizarFornecedor, normalizeSearch } from "@/lib/notas";
 import { formatDate } from "@/services/format";
+
 
 export const Route = createFileRoute("/_authenticated/avarias/")({
   head: () => ({
@@ -160,6 +188,76 @@ function AvariasPage() {
     fornecedorFilter,
     periodo,
   ]);
+
+  // ---- Seleção múltipla + ações em massa ----
+  const queryClient = useQueryClient();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [dialogo, setDialogo] = useState<null | "destino" | "status" | "excluir" | "finalizar">(null);
+  const [novoDestino, setNovoDestino] = useState<AvariaDestino>("aguardando_definicao");
+  const [novoStatus, setNovoStatus] = useState<AvariaStatus>("em_analise");
+
+  const filteredIds = useMemo(() => filtered.map((a) => a.id), [filtered]);
+  const selectedIds = useMemo(() => filteredIds.filter((id) => selected.has(id)), [filteredIds, selected]);
+  const allSelected = filteredIds.length > 0 && filteredIds.every((id) => selected.has(id));
+  const someSelected = selectedIds.length > 0 && !allSelected;
+
+  function toggleAll() {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (allSelected) {
+        for (const id of filteredIds) next.delete(id);
+      } else {
+        for (const id of filteredIds) next.add(id);
+      }
+      return next;
+    });
+  }
+  function toggleOne(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+  function clearSelection() {
+    setSelected(new Set());
+  }
+
+  const bulkMutation = useMutation({
+    mutationFn: async (op: {
+      tipo: "destino" | "status" | "excluir" | "finalizar";
+      ids: string[];
+      destino?: AvariaDestino;
+      status?: AvariaStatus;
+    }) => {
+      const results = await Promise.allSettled(
+        op.ids.map((id) => {
+          if (op.tipo === "excluir") return remover(id);
+          if (op.tipo === "destino") return atualizar(id, { destino_previsto: op.destino! });
+          if (op.tipo === "finalizar") return atualizar(id, { status: "finalizado" });
+          return atualizar(id, { status: op.status! });
+        }),
+      );
+      const ok = results.filter((r) => r.status === "fulfilled").length;
+      const fail = results.length - ok;
+      return { ok, fail };
+    },
+    onSuccess: ({ ok, fail }) => {
+      queryClient.invalidateQueries({ queryKey: ["avarias"] });
+      if (fail === 0) toast.success(`${ok} ocorrência(s) atualizada(s).`);
+      else toast.warning(`${ok} atualizada(s), ${fail} com erro.`);
+      clearSelection();
+      setDialogo(null);
+    },
+    onError: (e: Error) => toast.error(e.message || "Falha na operação em massa."),
+  });
+
+  function aplicar(tipo: "destino" | "status" | "excluir" | "finalizar") {
+    if (selectedIds.length === 0) return;
+    bulkMutation.mutate({ tipo, ids: selectedIds, destino: novoDestino, status: novoStatus });
+  }
+
 
   return (
     <div className="space-y-6">
@@ -341,6 +439,29 @@ function AvariasPage() {
           </Select>
         </div>
 
+        {selectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2">
+            <span className="text-sm font-medium mr-2">
+              {selectedIds.length} selecionada(s)
+            </span>
+            <Button size="sm" variant="outline" onClick={() => setDialogo("destino")} disabled={bulkMutation.isPending}>
+              <Target className="h-3.5 w-3.5 mr-1.5" /> Alterar destino
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setDialogo("status")} disabled={bulkMutation.isPending}>
+              <Flag className="h-3.5 w-3.5 mr-1.5" /> Alterar status
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setDialogo("finalizar")} disabled={bulkMutation.isPending}>
+              <CheckSquare className="h-3.5 w-3.5 mr-1.5" /> Finalizar ocorrências
+            </Button>
+            <Button size="sm" variant="destructive" onClick={() => setDialogo("excluir")} disabled={bulkMutation.isPending}>
+              <Trash2 className="h-3.5 w-3.5 mr-1.5" /> Excluir
+            </Button>
+            <Button size="sm" variant="ghost" onClick={clearSelection} disabled={bulkMutation.isPending} className="ml-auto">
+              <X className="h-3.5 w-3.5 mr-1.5" /> Limpar
+            </Button>
+          </div>
+        )}
+
         {isLoading ? (
           <div className="py-12 text-center text-muted-foreground">
             <Loader2 className="h-6 w-6 mx-auto animate-spin" />
@@ -355,6 +476,13 @@ function AvariasPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left border-b text-muted-foreground text-xs uppercase">
+                  <th className="py-2 px-3 font-medium w-8">
+                    <Checkbox
+                      checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                      onCheckedChange={toggleAll}
+                      aria-label="Selecionar todas"
+                    />
+                  </th>
                   <th className="py-2 px-3 font-medium">Data</th>
                   <th className="py-2 px-3 font-medium">Produto</th>
                   <th className="py-2 px-3 font-medium">SKU / EAN</th>
@@ -367,15 +495,24 @@ function AvariasPage() {
                   <th className="py-2 px-3 font-medium text-right">Ações</th>
                 </tr>
               </thead>
+
               <tbody>
                 {filtered.map((a) => {
                   const dias = diasEmAberto(a);
                   const dmov = diasUltimaMovimentacao(a);
                   return (
-                    <tr key={a.id} className="border-b last:border-0 hover:bg-muted/30">
+                    <tr key={a.id} className={`border-b last:border-0 hover:bg-muted/30 ${selected.has(a.id) ? "bg-primary/5" : ""}`}>
+                      <td className="py-3 px-3">
+                        <Checkbox
+                          checked={selected.has(a.id)}
+                          onCheckedChange={() => toggleOne(a.id)}
+                          aria-label={`Selecionar ${a.produto}`}
+                        />
+                      </td>
                       <td className="py-3 px-3 text-muted-foreground whitespace-nowrap">
                         {formatDate(a.data_registro)}
                       </td>
+
                       <td className="py-3 px-3 font-medium">
                         <div className="truncate max-w-[220px]" title={a.produto}>
                           {a.produto}
@@ -428,7 +565,106 @@ function AvariasPage() {
           </div>
         )}
       </div>
+
+      {/* Dialog: alterar destino */}
+      <Dialog open={dialogo === "destino"} onOpenChange={(o) => !o && setDialogo(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Alterar destino</DialogTitle>
+            <DialogDescription>
+              O destino será alterado em {selectedIds.length} ocorrência(s) selecionada(s).
+            </DialogDescription>
+          </DialogHeader>
+          <Select value={novoDestino} onValueChange={(v) => setNovoDestino(v as AvariaDestino)}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {DESTINO_ORDER.map((d) => (
+                <SelectItem key={d} value={d}>{DESTINO_LABEL[d]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogo(null)}>Cancelar</Button>
+            <Button onClick={() => aplicar("destino")} disabled={bulkMutation.isPending}>
+              {bulkMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Aplicar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog: alterar status */}
+      <Dialog open={dialogo === "status"} onOpenChange={(o) => !o && setDialogo(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Alterar status</DialogTitle>
+            <DialogDescription>
+              O status será alterado em {selectedIds.length} ocorrência(s) selecionada(s).
+            </DialogDescription>
+          </DialogHeader>
+          <Select value={novoStatus} onValueChange={(v) => setNovoStatus(v as AvariaStatus)}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_ORDER.map((s) => (
+                <SelectItem key={s} value={s}>{STATUS_LABEL[s]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogo(null)}>Cancelar</Button>
+            <Button onClick={() => aplicar("status")} disabled={bulkMutation.isPending}>
+              {bulkMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Aplicar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirmar finalizar */}
+      <AlertDialog open={dialogo === "finalizar"} onOpenChange={(o) => !o && setDialogo(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Finalizar ocorrências</AlertDialogTitle>
+            <AlertDialogDescription>
+              Marcar {selectedIds.length} ocorrência(s) como finalizada(s)?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => aplicar("finalizar")} disabled={bulkMutation.isPending}>
+              Finalizar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Confirmar exclusão */}
+      <AlertDialog open={dialogo === "excluir"} onOpenChange={(o) => !o && setDialogo(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir ocorrências</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita. {selectedIds.length} ocorrência(s) serão excluídas permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => aplicar("excluir")}
+              disabled={bulkMutation.isPending}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+
   );
 }
 
