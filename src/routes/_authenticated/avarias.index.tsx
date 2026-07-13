@@ -296,6 +296,9 @@ function AvariasPage() {
             </Link>
           </Button>
         </div>
+      </div>
+
+
 
 
       {/* Cards operacionais */}
