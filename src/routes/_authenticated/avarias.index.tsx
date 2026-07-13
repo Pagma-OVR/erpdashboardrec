@@ -274,12 +274,29 @@ function AvariasPage() {
             Controle operacional de pendências — cada ocorrência acompanhada até o destino final.
           </p>
         </div>
-        <Button asChild size="lg">
-          <Link to="/avarias/nova">
-            <Plus className="h-4 w-4 mr-2" /> Nova ocorrência
-          </Link>
-        </Button>
-      </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => {
+              if (filtered.length === 0) {
+                toast.info("Nenhuma ocorrência para exportar");
+                return;
+              }
+              exportAvariasToExcel(filtered);
+              toast.success(`Exportadas ${filtered.length} ocorrência(s)`);
+            }}
+            disabled={filtered.length === 0}
+          >
+            <FileSpreadsheet className="h-4 w-4 mr-2" /> Exportar Excel
+          </Button>
+          <Button asChild size="lg">
+            <Link to="/avarias/nova">
+              <Plus className="h-4 w-4 mr-2" /> Nova ocorrência
+            </Link>
+          </Button>
+        </div>
+
 
       {/* Cards operacionais */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
