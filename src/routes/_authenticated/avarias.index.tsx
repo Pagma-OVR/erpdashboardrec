@@ -69,6 +69,8 @@ import {
 } from "@/services/avarias.service";
 import { listarFornecedores, normalizarFornecedor, normalizeSearch } from "@/lib/notas";
 import { formatDate } from "@/services/format";
+import { exportAvariasToExcel } from "@/lib/exports";
+
 
 
 export const Route = createFileRoute("/_authenticated/avarias/")({
