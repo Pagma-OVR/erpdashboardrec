@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useSyncJob } from "@/contexts/sync-job-context";
 import {
   ArrowLeft,
   RefreshCcw,
@@ -35,7 +36,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  executarSync,
   listarSyncs,
   parseExcel,
   analisarColunas,
@@ -49,7 +49,6 @@ import {
   type ProdutoOrigemSync,
   type MapeamentoColunas,
   type CampoImportacao,
-  type ResultadoSync,
   type IdentificadorPrincipal,
   type ConfiancaCampo,
   type LayoutSalvo,
@@ -84,7 +83,9 @@ const CAMPOS_ORDEM: CampoImportacao[] = [
 const CONFIANCA_LIMITE = 0.7;
 
 function SincronizarPage() {
-  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const { iniciar, job } = useSyncJob();
+  const running = job?.status === "rodando";
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [headers, setHeaders] = useState<string[]>([]);
@@ -94,8 +95,6 @@ function SincronizarPage() {
   const [principal, setPrincipal] = useState<IdentificadorPrincipal>("sku");
   const [layoutAplicado, setLayoutAplicado] = useState<LayoutSalvo | null>(null);
   const [parsing, setParsing] = useState(false);
-  const [running, setRunning] = useState(false);
-  const [resultado, setResultado] = useState<ResultadoSync | null>(null);
   const [layoutsSalvos, setLayoutsSalvos] = useState<LayoutSalvo[]>([]);
 
   useEffect(() => { setLayoutsSalvos(listarLayoutsSalvos()); }, []);
@@ -107,7 +106,6 @@ function SincronizarPage() {
 
   const handleFile = async (f: File) => {
     setParsing(true);
-    setResultado(null);
     try {
       const { headers: hs, rows: rs } = await parseExcel(f);
       if (hs.length === 0) throw new Error("Planilha vazia ou ilegível");
@@ -145,7 +143,6 @@ function SincronizarPage() {
     setRows([]);
     setMapa({});
     setAnalise([]);
-    setResultado(null);
     setLayoutAplicado(null);
     if (inputRef.current) inputRef.current.value = "";
   };
@@ -168,7 +165,10 @@ function SincronizarPage() {
       toast.error("Mapeie ao menos a coluna de Descrição");
       return;
     }
-    setRunning(true);
+    if (running) {
+      toast.error("Já existe uma importação em andamento");
+      return;
+    }
     try {
       const { data: userData } = await supabase.auth.getUser();
       const userId = userData.user?.id;
@@ -179,14 +179,16 @@ function SincronizarPage() {
         rows,
         mapa,
       });
-      const res = await executarSync({ userId, fonte, identificadorPrincipal: principal });
-      setResultado(res);
-      toast.success(`${res.novos} novos · ${res.atualizados} atualizados · ${res.inalterados} inalterados`);
-      qc.invalidateQueries({ queryKey: ["catalogo"] });
+      iniciar({
+        userId,
+        fonte,
+        identificadorPrincipal: principal,
+        nomeArquivo: `${file?.name ?? "arquivo"} (${rows.length} linhas)`,
+      });
+      toast.success("Importação iniciada em segundo plano");
+      navigate({ to: "/catalogo" });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro na sincronização");
-    } finally {
-      setRunning(false);
+      toast.error(err instanceof Error ? err.message : "Erro ao iniciar importação");
     }
   };
 
@@ -383,27 +385,27 @@ function SincronizarPage() {
         </div>
       )}
 
-      {/* Relatório */}
-      {resultado && (
+      {/* Relatório da última importação (job em segundo plano) */}
+      {job?.status === "concluido" && job.resultado && (
         <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-sm">
           <h2 className="font-semibold mb-3 flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-emerald-600" /> Relatório da importação
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 text-center">
-            <Stat label="Processados" value={resultado.total} />
-            <Stat label="Novos" value={resultado.novos} tone="emerald" />
-            <Stat label="Atualizados" value={resultado.atualizados} tone="blue" />
-            <Stat label="Inalterados" value={resultado.inalterados} tone="muted" />
-            <Stat label="Ignorados" value={resultado.ignorados} tone="muted" />
-            <Stat label="Com erro" value={resultado.erros.length} tone={resultado.erros.length ? "red" : "muted"} />
+            <Stat label="Processados" value={job.resultado.total} />
+            <Stat label="Novos" value={job.resultado.novos} tone="emerald" />
+            <Stat label="Atualizados" value={job.resultado.atualizados} tone="blue" />
+            <Stat label="Inalterados" value={job.resultado.inalterados} tone="muted" />
+            <Stat label="Ignorados" value={job.resultado.ignorados} tone="muted" />
+            <Stat label="Com erro" value={job.resultado.erros.length} tone={job.resultado.erros.length ? "red" : "muted"} />
           </div>
-          {resultado.erros.length > 0 && (
+          {job.resultado.erros.length > 0 && (
             <div className="mt-4">
               <div className="text-xs font-medium mb-2 flex items-center gap-1.5">
                 <AlertCircle className="h-3.5 w-3.5 text-destructive" /> Erros por linha
               </div>
               <ul className="text-xs divide-y max-h-48 overflow-y-auto border rounded-lg">
-                {resultado.erros.map((e) => (
+                {job.resultado.erros.map((e) => (
                   <li key={e.linha} className="px-3 py-1.5 flex gap-3">
                     <span className="font-mono text-muted-foreground shrink-0">L{e.linha}</span>
                     <span className="truncate">{e.motivo}</span>
