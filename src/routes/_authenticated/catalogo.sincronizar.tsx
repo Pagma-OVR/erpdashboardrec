@@ -145,7 +145,6 @@ function SincronizarPage() {
     setRows([]);
     setMapa({});
     setAnalise([]);
-    setResultado(null);
     setLayoutAplicado(null);
     if (inputRef.current) inputRef.current.value = "";
   };
@@ -168,7 +167,10 @@ function SincronizarPage() {
       toast.error("Mapeie ao menos a coluna de Descrição");
       return;
     }
-    setRunning(true);
+    if (running) {
+      toast.error("Já existe uma importação em andamento");
+      return;
+    }
     try {
       const { data: userData } = await supabase.auth.getUser();
       const userId = userData.user?.id;
@@ -179,14 +181,16 @@ function SincronizarPage() {
         rows,
         mapa,
       });
-      const res = await executarSync({ userId, fonte, identificadorPrincipal: principal });
-      setResultado(res);
-      toast.success(`${res.novos} novos · ${res.atualizados} atualizados · ${res.inalterados} inalterados`);
-      qc.invalidateQueries({ queryKey: ["catalogo"] });
+      iniciar({
+        userId,
+        fonte,
+        identificadorPrincipal: principal,
+        nomeArquivo: `${file?.name ?? "arquivo"} (${rows.length} linhas)`,
+      });
+      toast.success("Importação iniciada em segundo plano");
+      navigate({ to: "/catalogo" });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro na sincronização");
-    } finally {
-      setRunning(false);
+      toast.error(err instanceof Error ? err.message : "Erro ao iniciar importação");
     }
   };
 
