@@ -85,7 +85,9 @@ const CAMPOS_ORDEM: CampoImportacao[] = [
 const CONFIANCA_LIMITE = 0.7;
 
 function SincronizarPage() {
-  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const { iniciar, job } = useSyncJob();
+  const running = job?.status === "rodando";
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [headers, setHeaders] = useState<string[]>([]);
@@ -95,8 +97,6 @@ function SincronizarPage() {
   const [principal, setPrincipal] = useState<IdentificadorPrincipal>("sku");
   const [layoutAplicado, setLayoutAplicado] = useState<LayoutSalvo | null>(null);
   const [parsing, setParsing] = useState(false);
-  const [running, setRunning] = useState(false);
-  const [resultado, setResultado] = useState<ResultadoSync | null>(null);
   const [layoutsSalvos, setLayoutsSalvos] = useState<LayoutSalvo[]>([]);
 
   useEffect(() => { setLayoutsSalvos(listarLayoutsSalvos()); }, []);
