@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useSyncJob } from "@/contexts/sync-job-context";
-import { toast } from "sonner";
 import {
   ArrowLeft,
   RefreshCcw,
