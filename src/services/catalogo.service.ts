@@ -701,14 +701,26 @@ export type IdentificadorPrincipal = "sku" | "ean" | "dun";
 
 /**
  * Executa sincronização com relatório detalhado.
- * - Ignora linhas sem descrição.
+ * - Pré-carrega produtos existentes em lote (rápido para arquivos grandes).
+ * - Suporta progresso incremental e cancelamento via AbortSignal.
  * - Continua em caso de erro numa linha; agrega em `erros`.
- * - Identificador principal padrão é SKU; fallback nos demais códigos.
  */
+export type ProgressoSync = {
+  processados: number;
+  total: number;
+  novos: number;
+  atualizados: number;
+  inalterados: number;
+  ignorados: number;
+  erros: number;
+};
+
 export async function executarSync(params: {
   userId: string;
   fonte: FonteSync;
   identificadorPrincipal?: IdentificadorPrincipal;
+  onProgress?: (p: ProgressoSync) => void;
+  signal?: AbortSignal;
 }): Promise<ResultadoSync> {
   const principal = params.identificadorPrincipal ?? "sku";
   const registros = await params.fonte.carregar();
@@ -734,14 +746,44 @@ export async function executarSync(params: {
 
   const CAMPOS_SELECT = "id,descricao,sku,ean,dun,categoria,unidade,codigo_fornecedor_origem,nome_fornecedor_origem,fornecedor_id,atributos";
 
-  const acharPor = async (campo: "sku" | "ean" | "dun", valor: string): Promise<Existente | null> => {
-    const { data } = await supabase
-      .from("produtos_catalogo" as never)
-      .select(CAMPOS_SELECT)
-      .eq(campo, valor)
-      .limit(1)
-      .maybeSingle();
-    return (data as unknown as Existente | null) ?? null;
+  // ---- 1) Pré-carrega existentes em lote por SKU/EAN/DUN ----
+  const idxSku = new Map<string, Existente>();
+  const idxEan = new Map<string, Existente>();
+  const idxDun = new Map<string, Existente>();
+
+  const coletar = (campo: "sku" | "ean" | "dun") =>
+    Array.from(new Set(registros.map((r) => r[campo]).filter((v): v is string => !!v && String(v).length > 0)));
+
+  const preload = async (campo: "sku" | "ean" | "dun", idx: Map<string, Existente>) => {
+    const valores = coletar(campo);
+    const CHUNK = 300;
+    for (let i = 0; i < valores.length; i += CHUNK) {
+      if (params.signal?.aborted) throw new DOMException("Cancelado", "AbortError");
+      const parte = valores.slice(i, i + CHUNK);
+      const { data, error } = await supabase
+        .from("produtos_catalogo" as never)
+        .select(CAMPOS_SELECT)
+        .in(campo, parte);
+      if (error) throw error;
+      for (const row of (data ?? []) as unknown as Existente[]) {
+        const v = row[campo];
+        if (v) idx.set(String(v), row);
+      }
+    }
+  };
+
+  await preload("sku", idxSku);
+  await preload("ean", idxEan);
+  await preload("dun", idxDun);
+
+  // ---- 2) Cache de conciliação de fornecedor ----
+  const cacheFornecedor = new Map<string, string | null>();
+  const conciliarComCache = async (nomeOrigem?: string | null, codigoOrigem?: string | null) => {
+    const key = `${(codigoOrigem ?? "").trim().toLowerCase()}|${(nomeOrigem ?? "").trim().toLowerCase()}`;
+    if (cacheFornecedor.has(key)) return { fornecedor_id: cacheFornecedor.get(key) ?? null };
+    const { fornecedor_id } = await conciliarFornecedor({ nomeOrigem, codigoOrigem });
+    cacheFornecedor.set(key, fornecedor_id);
+    return { fornecedor_id };
   };
 
   const mesmoValor = (a: unknown, b: unknown) => {
@@ -751,7 +793,22 @@ export async function executarSync(params: {
     return String(na) === String(nb);
   };
 
+  const total = registros.length;
+  const emit = () => {
+    params.onProgress?.({
+      processados: novos + atualizados + inalterados + ignorados + erros.length,
+      total,
+      novos,
+      atualizados,
+      inalterados,
+      ignorados,
+      erros: erros.length,
+    });
+  };
+  emit();
+
   for (let i = 0; i < registros.length; i++) {
+    if (params.signal?.aborted) throw new DOMException("Cancelado", "AbortError");
     const r = registros[i];
     const linha = i + 2;
     try {
@@ -760,10 +817,7 @@ export async function executarSync(params: {
         continue;
       }
 
-      const { fornecedor_id } = await conciliarFornecedor({
-        nomeOrigem: r.nome_fornecedor_origem,
-        codigoOrigem: r.codigo_fornecedor_origem,
-      });
+      const { fornecedor_id } = await conciliarComCache(r.nome_fornecedor_origem, r.codigo_fornecedor_origem);
 
       let existente: Existente | null = null;
       const ordem = ([principal, "sku", "ean", "dun"] as const).filter(
@@ -772,13 +826,12 @@ export async function executarSync(params: {
       for (const campo of ordem) {
         const v = r[campo];
         if (!v) continue;
-        existente = await acharPor(campo, v);
+        const idx = campo === "sku" ? idxSku : campo === "ean" ? idxEan : idxDun;
+        existente = idx.get(String(v)) ?? null;
         if (existente) break;
       }
 
-      const atributosNovo: Record<string, unknown> = {
-        ...(existente?.atributos ?? {}),
-      };
+      const atributosNovo: Record<string, unknown> = { ...(existente?.atributos ?? {}) };
       if (r.shelf_life != null) atributosNovo.shelf_life = r.shelf_life;
 
       const payload = {
@@ -809,12 +862,29 @@ export async function executarSync(params: {
           atualizados += 1;
         }
       } else {
-        await criarProduto({ criado_por: params.userId, ...payload });
+        const criado = await criarProduto({ criado_por: params.userId, ...payload });
         novos += 1;
+        const asExist: Existente = {
+          id: criado.id,
+          descricao: criado.descricao,
+          sku: criado.sku,
+          ean: criado.ean,
+          dun: criado.dun,
+          categoria: criado.categoria,
+          unidade: criado.unidade,
+          codigo_fornecedor_origem: criado.codigo_fornecedor_origem,
+          nome_fornecedor_origem: criado.nome_fornecedor_origem,
+          fornecedor_id: criado.fornecedor_id,
+          atributos: criado.atributos,
+        };
+        if (criado.sku) idxSku.set(criado.sku, asExist);
+        if (criado.ean) idxEan.set(criado.ean, asExist);
+        if (criado.dun) idxDun.set(criado.dun, asExist);
       }
     } catch (err) {
       erros.push({ linha, motivo: err instanceof Error ? err.message : "Erro desconhecido" });
     }
+    if (i % 5 === 0 || i === registros.length - 1) emit();
   }
 
   const { data, error } = await supabase
