@@ -387,27 +387,27 @@ function SincronizarPage() {
         </div>
       )}
 
-      {/* Relatório */}
-      {resultado && (
+      {/* Relatório da última importação (job em segundo plano) */}
+      {job?.status === "concluido" && job.resultado && (
         <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-sm">
           <h2 className="font-semibold mb-3 flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-emerald-600" /> Relatório da importação
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 text-center">
-            <Stat label="Processados" value={resultado.total} />
-            <Stat label="Novos" value={resultado.novos} tone="emerald" />
-            <Stat label="Atualizados" value={resultado.atualizados} tone="blue" />
-            <Stat label="Inalterados" value={resultado.inalterados} tone="muted" />
-            <Stat label="Ignorados" value={resultado.ignorados} tone="muted" />
-            <Stat label="Com erro" value={resultado.erros.length} tone={resultado.erros.length ? "red" : "muted"} />
+            <Stat label="Processados" value={job.resultado.total} />
+            <Stat label="Novos" value={job.resultado.novos} tone="emerald" />
+            <Stat label="Atualizados" value={job.resultado.atualizados} tone="blue" />
+            <Stat label="Inalterados" value={job.resultado.inalterados} tone="muted" />
+            <Stat label="Ignorados" value={job.resultado.ignorados} tone="muted" />
+            <Stat label="Com erro" value={job.resultado.erros.length} tone={job.resultado.erros.length ? "red" : "muted"} />
           </div>
-          {resultado.erros.length > 0 && (
+          {job.resultado.erros.length > 0 && (
             <div className="mt-4">
               <div className="text-xs font-medium mb-2 flex items-center gap-1.5">
                 <AlertCircle className="h-3.5 w-3.5 text-destructive" /> Erros por linha
               </div>
               <ul className="text-xs divide-y max-h-48 overflow-y-auto border rounded-lg">
-                {resultado.erros.map((e) => (
+                {job.resultado.erros.map((e) => (
                   <li key={e.linha} className="px-3 py-1.5 flex gap-3">
                     <span className="font-mono text-muted-foreground shrink-0">L{e.linha}</span>
                     <span className="truncate">{e.motivo}</span>
