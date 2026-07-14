@@ -36,7 +36,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  executarSync,
   listarSyncs,
   parseExcel,
   analisarColunas,
@@ -50,7 +49,6 @@ import {
   type ProdutoOrigemSync,
   type MapeamentoColunas,
   type CampoImportacao,
-  type ResultadoSync,
   type IdentificadorPrincipal,
   type ConfiancaCampo,
   type LayoutSalvo,
