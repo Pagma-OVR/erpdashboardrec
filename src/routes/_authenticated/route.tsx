@@ -1,6 +1,8 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/app-shell";
+import { SyncJobProvider } from "@/contexts/sync-job-context";
+import { SyncJobWidget } from "@/components/sync-job-widget";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -10,8 +12,11 @@ export const Route = createFileRoute("/_authenticated")({
     return { user: data.user };
   },
   component: () => (
-    <AppShell>
-      <Outlet />
-    </AppShell>
+    <SyncJobProvider>
+      <AppShell>
+        <Outlet />
+      </AppShell>
+      <SyncJobWidget />
+    </SyncJobProvider>
   ),
 });
