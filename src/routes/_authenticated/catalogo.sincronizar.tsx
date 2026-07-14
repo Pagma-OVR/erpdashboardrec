@@ -108,7 +108,6 @@ function SincronizarPage() {
 
   const handleFile = async (f: File) => {
     setParsing(true);
-    setResultado(null);
     try {
       const { headers: hs, rows: rs } = await parseExcel(f);
       if (hs.length === 0) throw new Error("Planilha vazia ou ilegível");
