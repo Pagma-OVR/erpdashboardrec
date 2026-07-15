@@ -29,6 +29,8 @@ function CatalogoPage() {
   const [search, setSearch] = useState("");
   const [ativo, setAtivo] = useState<"ativos" | "inativos" | "todos">("ativos");
   const [categoria, setCategoria] = useState<string>("todos");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
 
   const { data: produtos = [], isLoading } = useQuery<ProdutoCatalogo[]>({
     queryKey: ["catalogo", "produtos"],
