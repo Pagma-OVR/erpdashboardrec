@@ -57,6 +57,21 @@ function CatalogoPage() {
     });
   }, [produtos, search, ativo, categoria]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = useMemo(
+    () => filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [filtered, currentPage, pageSize],
+  );
+
+  // Reset page when filters/pageSize change
+  const filtersKey = `${search}|${ativo}|${categoria}|${pageSize}`;
+  const lastKey = useRef(filtersKey);
+  if (lastKey.current !== filtersKey) {
+    lastKey.current = filtersKey;
+    if (page !== 1) setPage(1);
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
