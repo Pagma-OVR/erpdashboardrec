@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Package, Plus, Search, Loader2, ArrowRight, RefreshCcw, PowerOff } from "lucide-react";
+import { Package, Plus, Search, Loader2, ArrowRight, RefreshCcw, PowerOff, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +29,8 @@ function CatalogoPage() {
   const [search, setSearch] = useState("");
   const [ativo, setAtivo] = useState<"ativos" | "inativos" | "todos">("ativos");
   const [categoria, setCategoria] = useState<string>("todos");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
 
   const { data: produtos = [], isLoading } = useQuery<ProdutoCatalogo[]>({
     queryKey: ["catalogo", "produtos"],
@@ -54,6 +56,21 @@ function CatalogoPage() {
       return hay.includes(q);
     });
   }, [produtos, search, ativo, categoria]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = useMemo(
+    () => filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [filtered, currentPage, pageSize],
+  );
+
+  // Reset page when filters/pageSize change
+  const filtersKey = `${search}|${ativo}|${categoria}|${pageSize}`;
+  const lastKey = useRef(filtersKey);
+  if (lastKey.current !== filtersKey) {
+    lastKey.current = filtersKey;
+    if (page !== 1) setPage(1);
+  }
 
   return (
     <div className="space-y-6">
@@ -135,7 +152,7 @@ function CatalogoPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((p) => (
+                {paginated.map((p) => (
                   <tr key={p.id} className="border-b last:border-0 hover:bg-muted/30">
                     <td className="py-3 px-3 font-medium max-w-[280px]">
                       <div className="truncate" title={p.descricao}>{p.descricao}</div>
@@ -169,6 +186,42 @@ function CatalogoPage() {
                 ))}
               </tbody>
             </table>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 mt-2 border-t">
+              <div className="text-xs text-muted-foreground">
+                Mostrando {(currentPage - 1) * pageSize + 1}
+                –{Math.min(currentPage * pageSize, filtered.length)} de {filtered.length}
+              </div>
+              <div className="flex items-center gap-2">
+                <Select value={String(pageSize)} onValueChange={(v) => setPageSize(Number(v))}>
+                  <SelectTrigger className="h-8 w-[110px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {[25, 50, 100, 200].map((n) => (
+                      <SelectItem key={n} value={String(n)}>{n} / página</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="text-xs text-muted-foreground min-w-[80px] text-center">
+                  Página {currentPage} de {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
           </div>
         )}
       </div>
