@@ -77,14 +77,29 @@ export async function listarProdutos(params?: {
   ativo?: boolean | null;
   limit?: number;
 }): Promise<ProdutoCatalogo[]> {
-  let q = supabase.from("produtos_catalogo" as never).select("*").order("descricao");
-  if (params?.categoria) q = q.eq("categoria", params.categoria);
-  if (params?.fornecedorId) q = q.eq("fornecedor_id", params.fornecedorId);
-  if (params?.ativo != null) q = q.eq("ativo", params.ativo);
-  if (params?.limit) q = q.limit(params.limit);
-  const { data, error } = await q;
-  if (error) throw error;
-  return ((data ?? []) as unknown) as ProdutoCatalogo[];
+  // Paginação — Supabase limita a 1000 linhas por chamada; buscamos tudo em páginas.
+  const PAGE = 1000;
+  const teto = params?.limit ?? Infinity;
+  const acumulado: ProdutoCatalogo[] = [];
+  let offset = 0;
+  while (offset < teto && offset < 2_000_000) {
+    const tamanho = Math.min(PAGE, teto - offset);
+    let q = supabase
+      .from("produtos_catalogo" as never)
+      .select("*")
+      .order("descricao")
+      .range(offset, offset + tamanho - 1);
+    if (params?.categoria) q = q.eq("categoria", params.categoria);
+    if (params?.fornecedorId) q = q.eq("fornecedor_id", params.fornecedorId);
+    if (params?.ativo != null) q = q.eq("ativo", params.ativo);
+    const { data, error } = await q;
+    if (error) throw error;
+    const pagina = ((data ?? []) as unknown) as ProdutoCatalogo[];
+    acumulado.push(...pagina);
+    if (pagina.length < tamanho) break;
+    offset += pagina.length;
+  }
+  return acumulado;
 }
 
 export async function obterProduto(id: string): Promise<ProdutoCatalogo | null> {
@@ -756,18 +771,30 @@ export async function executarSync(params: {
 
   const preload = async (campo: "sku" | "ean" | "dun", idx: Map<string, Existente>) => {
     const valores = coletar(campo);
-    const CHUNK = 300;
+    const CHUNK = 500;
     for (let i = 0; i < valores.length; i += CHUNK) {
       if (params.signal?.aborted) throw new DOMException("Cancelado", "AbortError");
       const parte = valores.slice(i, i + CHUNK);
-      const { data, error } = await supabase
-        .from("produtos_catalogo" as never)
-        .select(CAMPOS_SELECT)
-        .in(campo, parte);
-      if (error) throw error;
-      for (const row of (data ?? []) as unknown as Existente[]) {
-        const v = row[campo];
-        if (v) idx.set(String(v), row);
+      // Pagina resultados dentro do .in() para não bater no limite padrão de 1000 linhas.
+      let offset = 0;
+      const PAGE = 1000;
+      // Salvaguarda: nunca mais que CHUNK linhas por consulta razoavelmente.
+      // Ainda assim iteramos caso haja duplicatas por criado_por.
+      // eslint-disable-next-line no-constant-condition
+      while (true) {
+        const { data, error } = await supabase
+          .from("produtos_catalogo" as never)
+          .select(CAMPOS_SELECT)
+          .in(campo, parte)
+          .range(offset, offset + PAGE - 1);
+        if (error) throw error;
+        const rows = (data ?? []) as unknown as Existente[];
+        for (const row of rows) {
+          const v = row[campo];
+          if (v) idx.set(String(v), row);
+        }
+        if (rows.length < PAGE) break;
+        offset += rows.length;
       }
     }
   };
@@ -807,8 +834,85 @@ export async function executarSync(params: {
   };
   emit();
 
+  // Buffer de inserções para envio em lote — evita 1 request por linha em bases grandes.
+  type NovoPayload = {
+    criado_por: string;
+    descricao: string;
+    sku: string | null;
+    ean: string | null;
+    dun: string | null;
+    categoria: string | null;
+    unidade: string | null;
+    codigo_fornecedor_origem: string | null;
+    nome_fornecedor_origem: string | null;
+    fornecedor_id: string | null;
+    atributos: Record<string, unknown>;
+  };
+  const bufferNovos: { linha: number; payload: NovoPayload }[] = [];
+  const LOTE_INSERT = 500;
+
+  const flushNovos = async () => {
+    if (bufferNovos.length === 0) return;
+    const lote = bufferNovos.splice(0, bufferNovos.length);
+    try {
+      const { data, error } = await supabase
+        .from("produtos_catalogo" as never)
+        .insert(lote.map((x) => x.payload) as never)
+        .select(CAMPOS_SELECT);
+      if (error) throw error;
+      const criados = ((data ?? []) as unknown) as Existente[];
+      for (const criado of criados) {
+        if (criado.sku) idxSku.set(String(criado.sku), criado);
+        if (criado.ean) idxEan.set(String(criado.ean), criado);
+        if (criado.dun) idxDun.set(String(criado.dun), criado);
+      }
+      novos += criados.length;
+      const faltantes = lote.length - criados.length;
+      if (faltantes > 0) {
+        // Insert parcialmente descartado; contabilizamos como erro nas primeiras linhas do lote.
+        for (let k = 0; k < faltantes; k++) {
+          erros.push({ linha: lote[k].linha, motivo: "Registro rejeitado pelo banco" });
+        }
+      }
+    } catch (err) {
+      // Fallback: tenta inserir uma-a-uma para isolar as linhas problemáticas.
+      const motivoLote = err instanceof Error ? err.message : "Erro desconhecido no lote";
+      for (const item of lote) {
+        try {
+          const criado = await criarProduto(item.payload);
+          novos += 1;
+          const asExist: Existente = {
+            id: criado.id,
+            descricao: criado.descricao,
+            sku: criado.sku,
+            ean: criado.ean,
+            dun: criado.dun,
+            categoria: criado.categoria,
+            unidade: criado.unidade,
+            codigo_fornecedor_origem: criado.codigo_fornecedor_origem,
+            nome_fornecedor_origem: criado.nome_fornecedor_origem,
+            fornecedor_id: criado.fornecedor_id,
+            atributos: criado.atributos,
+          };
+          if (criado.sku) idxSku.set(criado.sku, asExist);
+          if (criado.ean) idxEan.set(criado.ean, asExist);
+          if (criado.dun) idxDun.set(criado.dun, asExist);
+        } catch (e) {
+          erros.push({
+            linha: item.linha,
+            motivo: e instanceof Error ? e.message : motivoLote,
+          });
+        }
+      }
+    }
+    emit();
+  };
+
   for (let i = 0; i < registros.length; i++) {
-    if (params.signal?.aborted) throw new DOMException("Cancelado", "AbortError");
+    if (params.signal?.aborted) {
+      await flushNovos();
+      throw new DOMException("Cancelado", "AbortError");
+    }
     const r = registros[i];
     const linha = i + 2;
     try {
@@ -858,34 +962,58 @@ export async function executarSync(params: {
         if (!mudou) {
           inalterados += 1;
         } else {
+          // Flush pendentes antes para manter idx atualizado (evita duplicar novos).
+          await flushNovos();
           await atualizarProduto(existente.id, payload);
           atualizados += 1;
         }
       } else {
-        const criado = await criarProduto({ criado_por: params.userId, ...payload });
-        novos += 1;
-        const asExist: Existente = {
-          id: criado.id,
-          descricao: criado.descricao,
-          sku: criado.sku,
-          ean: criado.ean,
-          dun: criado.dun,
-          categoria: criado.categoria,
-          unidade: criado.unidade,
-          codigo_fornecedor_origem: criado.codigo_fornecedor_origem,
-          nome_fornecedor_origem: criado.nome_fornecedor_origem,
-          fornecedor_id: criado.fornecedor_id,
-          atributos: criado.atributos,
+        // Se um registro anterior neste mesmo lote já tem o mesmo SKU/EAN/DUN,
+        // atualizamos o idx de forma otimista para deduplicar dentro do arquivo.
+        const chave = payload.sku || payload.ean || payload.dun;
+        if (chave) {
+          const jaBuffer =
+            (payload.sku && idxSku.get(payload.sku)) ||
+            (payload.ean && idxEan.get(payload.ean)) ||
+            (payload.dun && idxDun.get(payload.dun));
+          if (jaBuffer) {
+            inalterados += 1;
+            continue;
+          }
+        }
+        bufferNovos.push({ linha, payload: { criado_por: params.userId, ...payload } });
+        // Reserva placeholder no índice para deduplicar linhas seguintes do mesmo arquivo.
+        const placeholder: Existente = {
+          id: "__pending__",
+          descricao: payload.descricao,
+          sku: payload.sku,
+          ean: payload.ean,
+          dun: payload.dun,
+          categoria: payload.categoria,
+          unidade: payload.unidade,
+          codigo_fornecedor_origem: payload.codigo_fornecedor_origem,
+          nome_fornecedor_origem: payload.nome_fornecedor_origem,
+          fornecedor_id: payload.fornecedor_id,
+          atributos: payload.atributos,
         };
-        if (criado.sku) idxSku.set(criado.sku, asExist);
-        if (criado.ean) idxEan.set(criado.ean, asExist);
-        if (criado.dun) idxDun.set(criado.dun, asExist);
+        if (payload.sku) idxSku.set(payload.sku, placeholder);
+        if (payload.ean) idxEan.set(payload.ean, placeholder);
+        if (payload.dun) idxDun.set(payload.dun, placeholder);
+
+        if (bufferNovos.length >= LOTE_INSERT) {
+          await flushNovos();
+        }
       }
     } catch (err) {
       erros.push({ linha, motivo: err instanceof Error ? err.message : "Erro desconhecido" });
     }
-    if (i % 5 === 0 || i === registros.length - 1) emit();
+    if (i % 100 === 0 || i === registros.length - 1) emit();
   }
+
+  // Flush final de qualquer resíduo no buffer.
+  await flushNovos();
+  emit();
+
 
   const { data, error } = await supabase
     .from("produto_origens_sync" as never)
