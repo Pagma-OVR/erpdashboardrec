@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Package, Plus, Search, Loader2, ArrowRight, RefreshCcw, PowerOff, ChevronLeft, ChevronRight } from "lucide-react";
 
