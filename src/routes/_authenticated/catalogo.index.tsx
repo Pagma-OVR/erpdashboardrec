@@ -152,7 +152,7 @@ function CatalogoPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((p) => (
+                {paginated.map((p) => (
                   <tr key={p.id} className="border-b last:border-0 hover:bg-muted/30">
                     <td className="py-3 px-3 font-medium max-w-[280px]">
                       <div className="truncate" title={p.descricao}>{p.descricao}</div>
@@ -186,6 +186,42 @@ function CatalogoPage() {
                 ))}
               </tbody>
             </table>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 mt-2 border-t">
+              <div className="text-xs text-muted-foreground">
+                Mostrando {(currentPage - 1) * pageSize + 1}
+                –{Math.min(currentPage * pageSize, filtered.length)} de {filtered.length}
+              </div>
+              <div className="flex items-center gap-2">
+                <Select value={String(pageSize)} onValueChange={(v) => setPageSize(Number(v))}>
+                  <SelectTrigger className="h-8 w-[110px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {[25, 50, 100, 200].map((n) => (
+                      <SelectItem key={n} value={String(n)}>{n} / página</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="text-xs text-muted-foreground min-w-[80px] text-center">
+                  Página {currentPage} de {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
           </div>
         )}
       </div>
