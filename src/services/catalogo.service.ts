@@ -77,14 +77,29 @@ export async function listarProdutos(params?: {
   ativo?: boolean | null;
   limit?: number;
 }): Promise<ProdutoCatalogo[]> {
-  let q = supabase.from("produtos_catalogo" as never).select("*").order("descricao");
-  if (params?.categoria) q = q.eq("categoria", params.categoria);
-  if (params?.fornecedorId) q = q.eq("fornecedor_id", params.fornecedorId);
-  if (params?.ativo != null) q = q.eq("ativo", params.ativo);
-  if (params?.limit) q = q.limit(params.limit);
-  const { data, error } = await q;
-  if (error) throw error;
-  return ((data ?? []) as unknown) as ProdutoCatalogo[];
+  // Paginação — Supabase limita a 1000 linhas por chamada; buscamos tudo em páginas.
+  const PAGE = 1000;
+  const teto = params?.limit ?? Infinity;
+  const acumulado: ProdutoCatalogo[] = [];
+  let offset = 0;
+  while (offset < teto && offset < 2_000_000) {
+    const tamanho = Math.min(PAGE, teto - offset);
+    let q = supabase
+      .from("produtos_catalogo" as never)
+      .select("*")
+      .order("descricao")
+      .range(offset, offset + tamanho - 1);
+    if (params?.categoria) q = q.eq("categoria", params.categoria);
+    if (params?.fornecedorId) q = q.eq("fornecedor_id", params.fornecedorId);
+    if (params?.ativo != null) q = q.eq("ativo", params.ativo);
+    const { data, error } = await q;
+    if (error) throw error;
+    const pagina = ((data ?? []) as unknown) as ProdutoCatalogo[];
+    acumulado.push(...pagina);
+    if (pagina.length < tamanho) break;
+    offset += pagina.length;
+  }
+  return acumulado;
 }
 
 export async function obterProduto(id: string): Promise<ProdutoCatalogo | null> {
