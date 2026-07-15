@@ -771,18 +771,30 @@ export async function executarSync(params: {
 
   const preload = async (campo: "sku" | "ean" | "dun", idx: Map<string, Existente>) => {
     const valores = coletar(campo);
-    const CHUNK = 300;
+    const CHUNK = 500;
     for (let i = 0; i < valores.length; i += CHUNK) {
       if (params.signal?.aborted) throw new DOMException("Cancelado", "AbortError");
       const parte = valores.slice(i, i + CHUNK);
-      const { data, error } = await supabase
-        .from("produtos_catalogo" as never)
-        .select(CAMPOS_SELECT)
-        .in(campo, parte);
-      if (error) throw error;
-      for (const row of (data ?? []) as unknown as Existente[]) {
-        const v = row[campo];
-        if (v) idx.set(String(v), row);
+      // Pagina resultados dentro do .in() para não bater no limite padrão de 1000 linhas.
+      let offset = 0;
+      const PAGE = 1000;
+      // Salvaguarda: nunca mais que CHUNK linhas por consulta razoavelmente.
+      // Ainda assim iteramos caso haja duplicatas por criado_por.
+      // eslint-disable-next-line no-constant-condition
+      while (true) {
+        const { data, error } = await supabase
+          .from("produtos_catalogo" as never)
+          .select(CAMPOS_SELECT)
+          .in(campo, parte)
+          .range(offset, offset + PAGE - 1);
+        if (error) throw error;
+        const rows = (data ?? []) as unknown as Existente[];
+        for (const row of rows) {
+          const v = row[campo];
+          if (v) idx.set(String(v), row);
+        }
+        if (rows.length < PAGE) break;
+        offset += rows.length;
       }
     }
   };
