@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Package, Plus, Search, Loader2, ArrowRight, RefreshCcw, PowerOff } from "lucide-react";
+import { Package, Plus, Search, Loader2, ArrowRight, RefreshCcw, PowerOff, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
