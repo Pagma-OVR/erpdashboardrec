@@ -27,6 +27,7 @@ import { Route as AuthenticatedCatalogoIdRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAvariasNovaRouteImport } from './routes/_authenticated/avarias.nova'
 import { Route as AuthenticatedAvariasIdRouteImport } from './routes/_authenticated/avarias.$id'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
+import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AuthenticatedNotasIdIndexRouteImport } from './routes/_authenticated/notas.$id.index'
 import { Route as AuthenticatedNotasIdEditarRouteImport } from './routes/_authenticated/notas.$id.editar'
 
@@ -126,6 +127,11 @@ const Char91DotmcpChar93InvokeToolToolRoute =
     path: '/.mcp/invoke-tool/$tool',
     getParentRoute: () => rootRouteImport,
   } as any)
+const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
+  id: '/.lovable/oauth/consent',
+  path: '/.lovable/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedNotasIdIndexRoute =
   AuthenticatedNotasIdIndexRouteImport.update({
     id: '/notas/$id/',
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/canhotos': typeof AuthenticatedCanhotosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/avarias/$id': typeof AuthenticatedAvariasIdRoute
   '/avarias/nova': typeof AuthenticatedAvariasNovaRoute
@@ -169,6 +176,7 @@ export interface FileRoutesByTo {
   '/canhotos': typeof AuthenticatedCanhotosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/avarias/$id': typeof AuthenticatedAvariasIdRoute
   '/avarias/nova': typeof AuthenticatedAvariasNovaRoute
@@ -192,6 +200,7 @@ export interface FileRoutesById {
   '/_authenticated/canhotos': typeof AuthenticatedCanhotosRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/_authenticated/avarias/$id': typeof AuthenticatedAvariasIdRoute
   '/_authenticated/avarias/nova': typeof AuthenticatedAvariasNovaRoute
@@ -215,6 +224,7 @@ export interface FileRouteTypes {
     | '/canhotos'
     | '/dashboard'
     | '/perfil'
+    | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/avarias/$id'
     | '/avarias/nova'
@@ -236,6 +246,7 @@ export interface FileRouteTypes {
     | '/canhotos'
     | '/dashboard'
     | '/perfil'
+    | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/avarias/$id'
     | '/avarias/nova'
@@ -258,6 +269,7 @@ export interface FileRouteTypes {
     | '/_authenticated/canhotos'
     | '/_authenticated/dashboard'
     | '/_authenticated/perfil'
+    | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/_authenticated/avarias/$id'
     | '/_authenticated/avarias/nova'
@@ -278,6 +290,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
 }
 
@@ -409,6 +422,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char91DotmcpChar93InvokeToolToolRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/.lovable/oauth/consent': {
+      id: '/.lovable/oauth/consent'
+      path: '/.lovable/oauth/consent'
+      fullPath: '/.lovable/oauth/consent'
+      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/notas/$id/': {
       id: '/_authenticated/notas/$id/'
       path: '/notas/$id'
@@ -469,6 +489,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
 }
 export const routeTree = rootRouteImport
