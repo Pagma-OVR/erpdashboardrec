@@ -18,6 +18,8 @@ import {
   CheckSquare,
   X,
   FileSpreadsheet,
+  Recycle,
+  Undo2,
 } from "lucide-react";
 
 import { toast } from "sonner";
