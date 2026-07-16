@@ -156,6 +156,26 @@ function AvariasPage() {
       .slice(0, 8);
   }, [avarias]);
 
+  const boards = useMemo(() => {
+    const abertas = avarias.filter((a) => a.status !== "finalizado");
+    const somaQtd = (arr: Avaria[]) =>
+      arr.reduce((acc, a) => acc + Number(a.quantidade_total || 0), 0);
+    const troca = abertas
+      .filter((a) => a.destino_previsto === "devolver_fornecedor")
+      .sort((a, b) => diasEmAberto(b) - diasEmAberto(a));
+    const descarte = abertas
+      .filter(
+        (a) =>
+          a.destino_previsto === "descartar" ||
+          a.destino_previsto === "aproveitamento_interno",
+      )
+      .sort((a, b) => diasEmAberto(b) - diasEmAberto(a));
+    return {
+      troca: { itens: troca, qtd: somaQtd(troca) },
+      descarte: { itens: descarte, qtd: somaQtd(descarte) },
+    };
+  }, [avarias]);
+
   const filtered = useMemo(() => {
     const q = normalizeSearch(search);
     const limitDays = periodo === "todos" ? null : periodo === "7" ? 7 : periodo === "30" ? 30 : 90;
