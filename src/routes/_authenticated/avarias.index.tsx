@@ -395,8 +395,39 @@ function AvariasPage() {
         )}
       </div>
 
+      {/* Boards de destino: troca vs descarte/aproveitamento */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <DestinoBoard
+          tone="troca"
+          icon={Undo2}
+          titulo="Troca com fornecedor"
+          descricao="Ocorrências que voltarão para o fornecedor."
+          itens={boards.troca.itens}
+          quantidade={boards.troca.qtd}
+          destinoFiltro="devolver_fornecedor"
+          onVerTodos={() => {
+            setDestinoFilter("devolver_fornecedor");
+            setStatusFilter("todos");
+          }}
+        />
+        <DestinoBoard
+          tone="descarte"
+          icon={Recycle}
+          titulo="Descarte / Aproveitamento"
+          descricao="Itens que serão descartados ou reaproveitados internamente."
+          itens={boards.descarte.itens}
+          quantidade={boards.descarte.qtd}
+          destinoFiltro="descartar"
+          onVerTodos={() => {
+            setDestinoFilter("descartar");
+            setStatusFilter("todos");
+          }}
+        />
+      </div>
+
       {/* Filtros + lista */}
       <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+
         <div className="grid gap-3 md:grid-cols-6">
           <div className="relative md:col-span-2">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
