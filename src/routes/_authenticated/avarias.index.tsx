@@ -18,6 +18,8 @@ import {
   CheckSquare,
   X,
   FileSpreadsheet,
+  Recycle,
+  Undo2,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -152,6 +154,26 @@ function AvariasPage() {
       .map((a) => ({ ...a, dias: diasEmAberto(a) }))
       .sort((a, b) => b.dias - a.dias)
       .slice(0, 8);
+  }, [avarias]);
+
+  const boards = useMemo(() => {
+    const abertas = avarias.filter((a) => a.status !== "finalizado");
+    const somaQtd = (arr: Avaria[]) =>
+      arr.reduce((acc, a) => acc + Number(a.quantidade_total || 0), 0);
+    const troca = abertas
+      .filter((a) => a.destino_previsto === "devolver_fornecedor")
+      .sort((a, b) => diasEmAberto(b) - diasEmAberto(a));
+    const descarte = abertas
+      .filter(
+        (a) =>
+          a.destino_previsto === "descartar" ||
+          a.destino_previsto === "aproveitamento_interno",
+      )
+      .sort((a, b) => diasEmAberto(b) - diasEmAberto(a));
+    return {
+      troca: { itens: troca, qtd: somaQtd(troca) },
+      descarte: { itens: descarte, qtd: somaQtd(descarte) },
+    };
   }, [avarias]);
 
   const filtered = useMemo(() => {
@@ -373,8 +395,39 @@ function AvariasPage() {
         )}
       </div>
 
+      {/* Boards de destino: troca vs descarte/aproveitamento */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <DestinoBoard
+          tone="troca"
+          icon={Undo2}
+          titulo="Troca com fornecedor"
+          descricao="Ocorrências que voltarão para o fornecedor."
+          itens={boards.troca.itens}
+          quantidade={boards.troca.qtd}
+          destinoFiltro="devolver_fornecedor"
+          onVerTodos={() => {
+            setDestinoFilter("devolver_fornecedor");
+            setStatusFilter("todos");
+          }}
+        />
+        <DestinoBoard
+          tone="descarte"
+          icon={Recycle}
+          titulo="Descarte / Aproveitamento"
+          descricao="Itens que serão descartados ou reaproveitados internamente."
+          itens={boards.descarte.itens}
+          quantidade={boards.descarte.qtd}
+          destinoFiltro="descartar"
+          onVerTodos={() => {
+            setDestinoFilter("descartar");
+            setStatusFilter("todos");
+          }}
+        />
+      </div>
+
       {/* Filtros + lista */}
       <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+
         <div className="grid gap-3 md:grid-cols-6">
           <div className="relative md:col-span-2">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -721,3 +774,144 @@ function StatCard({
     </div>
   );
 }
+
+function DestinoBoard({
+  tone,
+  icon: Icon,
+  titulo,
+  descricao,
+  itens,
+  quantidade,
+  onVerTodos,
+}: {
+  tone: "troca" | "descarte";
+  icon: React.ComponentType<{ className?: string }>;
+  titulo: string;
+  descricao: string;
+  itens: Avaria[];
+  quantidade: number;
+  destinoFiltro: AvariaDestino;
+  onVerTodos: () => void;
+}) {
+  const palette =
+    tone === "troca"
+      ? {
+          ring: "ring-sky-200 dark:ring-sky-900",
+          header:
+            "bg-gradient-to-br from-sky-50 to-sky-100/60 dark:from-sky-950/40 dark:to-sky-900/20",
+          iconWrap: "bg-sky-500 text-white shadow-sky-500/30",
+          accent: "text-sky-700 dark:text-sky-300",
+          chip: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200",
+          dot: "bg-sky-500",
+        }
+      : {
+          ring: "ring-emerald-200 dark:ring-emerald-900",
+          header:
+            "bg-gradient-to-br from-emerald-50 to-emerald-100/60 dark:from-emerald-950/40 dark:to-emerald-900/20",
+          iconWrap: "bg-emerald-600 text-white shadow-emerald-500/30",
+          accent: "text-emerald-700 dark:text-emerald-300",
+          chip: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
+          dot: "bg-emerald-500",
+        };
+
+  const preview = itens.slice(0, 6);
+  const restantes = Math.max(0, itens.length - preview.length);
+
+  return (
+    <div className={`rounded-2xl border bg-card shadow-sm ring-1 ${palette.ring} overflow-hidden flex flex-col`}>
+      <div className={`p-5 ${palette.header}`}>
+        <div className="flex items-start gap-4">
+          <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl shadow-lg ${palette.iconWrap}`}>
+            <Icon className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <h3 className={`font-semibold text-base ${palette.accent}`}>{titulo}</h3>
+            </div>
+            <p className="text-xs text-muted-foreground mt-0.5">{descricao}</p>
+          </div>
+          <div className="text-right shrink-0">
+            <div className={`text-3xl font-bold leading-none ${palette.accent}`}>
+              {itens.length}
+            </div>
+            <div className="text-[11px] text-muted-foreground mt-1">
+              {itens.length === 1 ? "ocorrência" : "ocorrências"}
+            </div>
+          </div>
+        </div>
+        <div className="mt-4 flex items-center justify-between text-xs">
+          <span className="text-muted-foreground">
+            Total de unidades:{" "}
+            <span className={`font-semibold ${palette.accent}`}>
+              {quantidade.toLocaleString("pt-BR")}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={onVerTodos}
+            className={`inline-flex items-center gap-1 font-medium hover:underline ${palette.accent}`}
+          >
+            Ver todos <ArrowRight className="h-3 w-3" />
+          </button>
+        </div>
+      </div>
+
+      <div className="p-4 flex-1">
+        {preview.length === 0 ? (
+          <div className="py-8 text-center text-sm text-muted-foreground">
+            Nenhuma ocorrência nesta categoria.
+          </div>
+        ) : (
+          <ul className="space-y-2">
+            {preview.map((a) => {
+              const dias = diasEmAberto(a);
+              return (
+                <li
+                  key={a.id}
+                  className="group flex items-center gap-3 rounded-lg border bg-background/60 px-3 py-2 hover:border-primary/40 hover:bg-muted/40 transition-colors"
+                >
+                  <span className={`h-2 w-2 rounded-full ${palette.dot} shrink-0`} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-medium truncate" title={a.produto}>
+                      {a.produto}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground truncate">
+                      {a.fornecedor}
+                      {a.sku ? ` • SKU ${a.sku}` : ""}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-sm font-semibold tabular-nums">
+                      {Number(a.quantidade_total).toLocaleString("pt-BR")}
+                    </div>
+                    <div className={`text-[10px] ${dias > 7 ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
+                      {dias === 0 ? "hoje" : `${dias}d`}
+                    </div>
+                  </div>
+                  <Link
+                    to="/avarias/$id"
+                    params={{ id: a.id }}
+                    className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-primary transition-opacity"
+                    aria-label={`Abrir ${a.produto}`}
+                  >
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {restantes > 0 && (
+          <button
+            type="button"
+            onClick={onVerTodos}
+            className={`mt-3 w-full text-xs font-medium py-2 rounded-lg border border-dashed hover:bg-muted/40 ${palette.accent}`}
+          >
+            + {restantes} {restantes === 1 ? "outra" : "outras"} ocorrência(s)
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
