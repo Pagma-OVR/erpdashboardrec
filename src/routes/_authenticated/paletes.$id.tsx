@@ -267,7 +267,73 @@ function PaleteDetailPage() {
     }
   };
 
-  // ============ Finalizar ============
+  // ============ Exportar Excel ============
+  const exportarExcel = () => {
+    if (!palete) return;
+    if (itens.length === 0) {
+      toast.error("Nenhum item para exportar");
+      return;
+    }
+    const linhas = itens.map((a, i) => ({
+      "#": i + 1,
+      "Código": a.codigo ?? "",
+      "SKU": a.sku ?? "",
+      "EAN": a.ean ?? "",
+      "DUN": a.dun ?? "",
+      "Produto": a.produto ?? "",
+      "Categoria": a.categoria ?? "",
+      "Fornecedor": a.fornecedor ?? "",
+      "Distribuição": Number(a.quantidade_aproveitavel ?? 0),
+      "Descarte": Number(a.quantidade_descarte ?? 0),
+      "Total": Number(a.quantidade_total ?? 0),
+      "Motivo": a.motivo ?? "",
+      "Observações": a.observacoes ?? "",
+      "Registrado em": a.created_at ? formatDateTime(a.created_at) : "",
+    }));
+    const totalDist = itens.reduce((s, a) => s + Number(a.quantidade_aproveitavel ?? 0), 0);
+    const totalDesc = itens.reduce((s, a) => s + Number(a.quantidade_descarte ?? 0), 0);
+    const totalUnid = itens.reduce((s, a) => s + Number(a.quantidade_total ?? 0), 0);
+
+    const wb = XLSX.utils.book_new();
+
+    const cab: Array<Array<string | number>> = [
+      ["Palete", palete.codigo],
+      ["Status", PALETE_STATUS_LABEL[palete.status]],
+      ["Responsável", palete.responsavel ?? ""],
+      ["Loja(s) destino", palete.loja_destino ?? ""],
+      [
+        "Notas fiscais",
+        (palete.notas_faturamento?.length
+          ? palete.notas_faturamento.map((n) => `NF ${n.nf} → ${n.loja}`)
+          : palete.notas_fiscais ?? []
+        ).join(" | "),
+      ],
+      ["Criado em", formatDateTime(palete.created_at)],
+      ["Exportado em", formatDateTime(new Date().toISOString())],
+      [],
+      ["Total de produtos", itens.length],
+      ["Total unidades", totalUnid],
+      ["Total distribuição", totalDist],
+      ["Total descarte", totalDesc],
+    ];
+    const wsCab = XLSX.utils.aoa_to_sheet(cab);
+    wsCab["!cols"] = [{ wch: 22 }, { wch: 60 }];
+    XLSX.utils.book_append_sheet(wb, wsCab, "Resumo");
+
+    const wsItens = XLSX.utils.json_to_sheet(linhas);
+    wsItens["!cols"] = [
+      { wch: 4 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 16 },
+      { wch: 40 }, { wch: 18 }, { wch: 22 }, { wch: 12 }, { wch: 10 },
+      { wch: 8 }, { wch: 24 }, { wch: 30 }, { wch: 18 },
+    ];
+    XLSX.utils.book_append_sheet(wb, wsItens, "Itens");
+
+    const fname = `${palete.codigo}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    XLSX.writeFile(wb, fname);
+    toast.success("Excel gerado");
+  };
+
+
   const [openFin, setOpenFin] = useState(false);
   const [nfRows, setNfRows] = useState<Array<{ nf: string; loja: string }>>([
     { nf: "", loja: "" },
