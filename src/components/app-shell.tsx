@@ -8,15 +8,37 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type NavItem = { label: string; to: string; icon: React.ComponentType<{ className?: string }> };
+type NavSection = { label: string; items: NavItem[] };
 
-const NAV: NavItem[] = [
-  { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
-  { label: "Notas Fiscais", to: "/notas", icon: FileText },
-  { label: "Nova Nota", to: "/notas/nova", icon: Plus },
-  { label: "Canhotos Retidos", to: "/canhotos", icon: Receipt },
-  { label: "Troca e Avaria", to: "/paletes", icon: PackageX },
-  { label: "Catálogo de Produtos", to: "/catalogo", icon: Package },
-  { label: "Minha Conta", to: "/perfil", icon: UserCog },
+const NAV_SECTIONS: NavSection[] = [
+  {
+    label: "Visão Geral",
+    items: [{ label: "Dashboard", to: "/dashboard", icon: LayoutDashboard }],
+  },
+  {
+    label: "Recebimento Fiscal",
+    items: [
+      { label: "Registrar Nota", to: "/notas/nova", icon: Plus },
+      { label: "Notas Fiscais", to: "/notas", icon: FileText },
+      { label: "Canhotos Retidos", to: "/canhotos", icon: Receipt },
+    ],
+  },
+  {
+    label: "Troca e Avaria",
+    items: [
+      { label: "Paletes de Expedição", to: "/paletes", icon: PackageX },
+    ],
+  },
+  {
+    label: "Cadastros",
+    items: [
+      { label: "Catálogo de Produtos", to: "/catalogo", icon: Package },
+    ],
+  },
+  {
+    label: "Configurações",
+    items: [{ label: "Minha Conta", to: "/perfil", icon: UserCog }],
+  },
 ];
 
 
@@ -109,27 +131,34 @@ function SidebarContent({
         </div>
       </div>
 
-      <nav className="flex-1 p-3 space-y-1">
-        {NAV.map((item) => {
-          const active = isActive(item.to);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              onClick={onNavigate}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-                active
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md shadow-sidebar-primary/20"
-                  : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-              )}
-            >
-              <Icon className="h-4 w-4" />
-              {item.label}
-            </Link>
-          );
-        })}
+      <nav className="flex-1 p-3 space-y-4 overflow-y-auto">
+        {NAV_SECTIONS.map((section) => (
+          <div key={section.label} className="space-y-1">
+            <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/50">
+              {section.label}
+            </div>
+            {section.items.map((item) => {
+              const active = isActive(item.to);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={onNavigate}
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                    active
+                      ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md shadow-sidebar-primary/20"
+                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       <div className="p-3 border-t border-sidebar-border">
