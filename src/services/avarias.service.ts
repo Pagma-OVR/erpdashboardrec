@@ -50,6 +50,7 @@ export type Avaria = {
   nota_id: string | null;
   canhoto_id: string | null;
   pagamento_id: string | null;
+  lote_id: string | null;
   created_at: string;
   updated_at: string;
 };
