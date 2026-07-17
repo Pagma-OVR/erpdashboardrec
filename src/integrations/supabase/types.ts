@@ -794,6 +794,7 @@ export type Database = {
           data_expedicao: string | null
           id: string
           loja_destino: string | null
+          notas_faturamento: Json
           notas_fiscais: string[]
           observacoes: string | null
           observacoes_finais: string | null
@@ -809,6 +810,7 @@ export type Database = {
           data_expedicao?: string | null
           id?: string
           loja_destino?: string | null
+          notas_faturamento?: Json
           notas_fiscais?: string[]
           observacoes?: string | null
           observacoes_finais?: string | null
@@ -824,6 +826,7 @@ export type Database = {
           data_expedicao?: string | null
           id?: string
           loja_destino?: string | null
+          notas_faturamento?: Json
           notas_fiscais?: string[]
           observacoes?: string | null
           observacoes_finais?: string | null
