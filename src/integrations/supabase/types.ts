@@ -149,6 +149,7 @@ export type Database = {
           fornecedor: string
           fornecedor_id: string | null
           id: string
+          lote_id: string | null
           motivo: string | null
           nota_id: string | null
           observacoes: string | null
@@ -179,6 +180,7 @@ export type Database = {
           fornecedor: string
           fornecedor_id?: string | null
           id?: string
+          lote_id?: string | null
           motivo?: string | null
           nota_id?: string | null
           observacoes?: string | null
@@ -209,6 +211,7 @@ export type Database = {
           fornecedor?: string
           fornecedor_id?: string | null
           id?: string
+          lote_id?: string | null
           motivo?: string | null
           nota_id?: string | null
           observacoes?: string | null
