@@ -182,6 +182,7 @@ export async function criarComProduto(params: {
     motivo: params.motivo ?? null,
     observacoes: params.observacoes ?? null,
     responsavel: params.responsavel ?? null,
+    lote_id: params.lote_id ?? null,
   });
 }
 
