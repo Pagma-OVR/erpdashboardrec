@@ -23,7 +23,9 @@ import {
   AlertCircle,
   Lock,
   FileSpreadsheet,
+  Download,
 } from "lucide-react";
+import * as XLSX from "xlsx";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -265,12 +267,77 @@ function PaleteDetailPage() {
     }
   };
 
-  // ============ Finalizar ============
+  // ============ Exportar Excel ============
+  const exportarExcel = () => {
+    if (!palete) return;
+    if (itens.length === 0) {
+      toast.error("Nenhum item para exportar");
+      return;
+    }
+    const linhas = itens.map((a, i) => ({
+      "#": i + 1,
+      "Código": a.codigo ?? "",
+      "SKU": a.sku ?? "",
+      "EAN": a.ean ?? "",
+      "DUN": a.dun ?? "",
+      "Produto": a.produto ?? "",
+      "Categoria": a.categoria ?? "",
+      "Fornecedor": a.fornecedor ?? "",
+      "Distribuição": Number(a.quantidade_aproveitavel ?? 0),
+      "Descarte": Number(a.quantidade_descarte ?? 0),
+      "Total": Number(a.quantidade_total ?? 0),
+      "Motivo": a.motivo ?? "",
+      "Observações": a.observacoes ?? "",
+      "Registrado em": a.created_at ? formatDateTime(a.created_at) : "",
+    }));
+    const totalDist = itens.reduce((s, a) => s + Number(a.quantidade_aproveitavel ?? 0), 0);
+    const totalDesc = itens.reduce((s, a) => s + Number(a.quantidade_descarte ?? 0), 0);
+    const totalUnid = itens.reduce((s, a) => s + Number(a.quantidade_total ?? 0), 0);
+
+    const wb = XLSX.utils.book_new();
+
+    const cab: Array<Array<string | number>> = [
+      ["Palete", palete.codigo],
+      ["Status", PALETE_STATUS_LABEL[palete.status]],
+      ["Responsável", palete.responsavel ?? ""],
+      ["Loja(s) destino", palete.loja_destino ?? ""],
+      [
+        "Notas fiscais",
+        (palete.notas_faturamento?.length
+          ? palete.notas_faturamento.map((n) => `NF ${n.nf} → ${n.loja}`)
+          : palete.notas_fiscais ?? []
+        ).join(" | "),
+      ],
+      ["Criado em", formatDateTime(palete.created_at)],
+      ["Exportado em", formatDateTime(new Date().toISOString())],
+      [],
+      ["Total de produtos", itens.length],
+      ["Total unidades", totalUnid],
+      ["Total distribuição", totalDist],
+      ["Total descarte", totalDesc],
+    ];
+    const wsCab = XLSX.utils.aoa_to_sheet(cab);
+    wsCab["!cols"] = [{ wch: 22 }, { wch: 60 }];
+    XLSX.utils.book_append_sheet(wb, wsCab, "Resumo");
+
+    const wsItens = XLSX.utils.json_to_sheet(linhas);
+    wsItens["!cols"] = [
+      { wch: 4 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 16 },
+      { wch: 40 }, { wch: 18 }, { wch: 22 }, { wch: 12 }, { wch: 10 },
+      { wch: 8 }, { wch: 24 }, { wch: 30 }, { wch: 18 },
+    ];
+    XLSX.utils.book_append_sheet(wb, wsItens, "Itens");
+
+    const fname = `${palete.codigo}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    XLSX.writeFile(wb, fname);
+    toast.success("Excel gerado");
+  };
+
+
   const [openFin, setOpenFin] = useState(false);
   const [nfRows, setNfRows] = useState<Array<{ nf: string; loja: string }>>([
     { nf: "", loja: "" },
   ]);
-  const [transp, setTransp] = useState("");
   const [dataExp, setDataExp] = useState(() => new Date().toISOString().slice(0, 10));
   const [obsFinais, setObsFinais] = useState("");
   const [finalizando, setFinalizando] = useState(false);
@@ -290,7 +357,7 @@ function PaleteDetailPage() {
       await finalizar(id, {
         notas_faturamento: pares,
         data_expedicao: new Date(dataExp).toISOString(),
-        transportadora: transp.trim() || null,
+        transportadora: null,
         observacoes_finais: obsFinais.trim() || null,
       });
       qc.invalidateQueries({ queryKey: ["palete", id] });
@@ -380,6 +447,9 @@ function PaleteDetailPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={exportarExcel} disabled={itens.length === 0}>
+            <Download className="h-4 w-4 mr-1" /> Exportar Excel
+          </Button>
           <Button variant="outline" size="sm" disabled title="Em breve">
             <FileSpreadsheet className="h-4 w-4 mr-1" /> Romaneio
           </Button>
@@ -429,7 +499,7 @@ function PaleteDetailPage() {
               label="Expedição"
               value={palete.data_expedicao ? formatDate(palete.data_expedicao) : null}
             />
-            <InfoField icon={Truck} label="Transportadora" value={palete.transportadora} />
+            
             <InfoField icon={Store} label="Loja(s) destino" value={palete.loja_destino} />
             {palete.notas_faturamento && palete.notas_faturamento.length > 0 ? (
               <div className="sm:col-span-2 lg:col-span-4">
@@ -795,15 +865,9 @@ function PaleteDetailPage() {
                 ))}
               </div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label>Data da expedição</Label>
-                <Input type="date" value={dataExp} onChange={(e) => setDataExp(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Transportadora</Label>
-                <Input value={transp} onChange={(e) => setTransp(e.target.value)} />
-              </div>
+            <div className="space-y-1.5">
+              <Label>Data da expedição</Label>
+              <Input type="date" value={dataExp} onChange={(e) => setDataExp(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label>Observações finais</Label>
