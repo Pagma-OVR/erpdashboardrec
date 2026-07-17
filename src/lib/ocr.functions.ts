@@ -14,6 +14,7 @@ const ExtractionSchema = z.object({
   fornecedor: z.string().nullable(),
   numero_nota: z.string().nullable(),
   data_emissao: z.string().nullable(),
+  motivo_devolucao: z.string().nullable(),
 });
 
 export type NotaExtraida = z.infer<typeof ExtractionSchema>;
@@ -40,8 +41,15 @@ Outros campos:
 - numero_nota: campo "Nº" ou "NÚMERO" da DANFE (apenas dígitos, sem a série).
 - data_emissao: campo "DATA DE EMISSÃO" no formato ISO YYYY-MM-DD.
 
+CAMPO motivo_devolucao:
+1. Localize o bloco "DADOS ADICIONAIS" (aceite variações: "INFORMAÇÕES COMPLEMENTARES", "INFORMAÇÕES ADICIONAIS", "DADOS ADICIONAIS DO PRODUTO", "INF. COMPLEMENTARES").
+2. Leia o texto livre desse bloco e identifique a razão/motivo da devolução (ex.: "produto avariado", "vencido", "divergência de pedido", "recusado pelo cliente", "troca por defeito", "erro de faturamento").
+3. Retorne uma frase curta e objetiva (máximo ~120 caracteres) descrevendo apenas o motivo — sem repetir o texto inteiro do campo, sem números de pedido, sem chaves de acesso.
+4. Se o bloco "DADOS ADICIONAIS" não existir, estiver ilegível, ou não descrever um motivo claro de devolução, retorne exatamente a string "Devolução automática".
+
 Regras gerais:
-- Nunca invente. Em caso de dúvida, retorne null.
+- Nunca invente. Em caso de dúvida sobre fornecedor/numero/data, retorne null.
+- Para motivo_devolucao NUNCA retorne null — use "Devolução automática" como fallback.
 - Não inclua CNPJ, endereço ou rótulos no campo fornecedor — apenas a razão social/nome.`;
 
 export const extrairDadosNota = createServerFn({ method: "POST" })
