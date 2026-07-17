@@ -316,21 +316,30 @@ function PaleteDetailPage() {
       ["Total distribuição", totalDist],
       ["Total descarte", totalDesc],
     ];
+    // Aba principal: Itens (primeira aba = abre por padrão)
+    const wsItens = XLSX.utils.json_to_sheet(linhas);
+    // Linha de totais ao final
+    XLSX.utils.sheet_add_aoa(
+      wsItens,
+      [["", "", "", "", "", "TOTAIS", "", "", totalDist, totalDesc, totalUnid, "", "", ""]],
+      { origin: -1 },
+    );
+    wsItens["!cols"] = [
+      { wch: 4 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 16 },
+      { wch: 40 }, { wch: 18 }, { wch: 22 }, { wch: 14 }, { wch: 12 },
+      { wch: 10 }, { wch: 24 }, { wch: 30 }, { wch: 18 },
+    ];
+    wsItens["!autofilter"] = { ref: `A1:N${linhas.length + 1}` };
+    wsItens["!freeze"] = { xSplit: 0, ySplit: 1 } as never;
+    XLSX.utils.book_append_sheet(wb, wsItens, "Produtos");
+
     const wsCab = XLSX.utils.aoa_to_sheet(cab);
     wsCab["!cols"] = [{ wch: 22 }, { wch: 60 }];
     XLSX.utils.book_append_sheet(wb, wsCab, "Resumo");
 
-    const wsItens = XLSX.utils.json_to_sheet(linhas);
-    wsItens["!cols"] = [
-      { wch: 4 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 16 },
-      { wch: 40 }, { wch: 18 }, { wch: 22 }, { wch: 12 }, { wch: 10 },
-      { wch: 8 }, { wch: 24 }, { wch: 30 }, { wch: 18 },
-    ];
-    XLSX.utils.book_append_sheet(wb, wsItens, "Itens");
-
     const fname = `${palete.codigo}_${new Date().toISOString().slice(0, 10)}.xlsx`;
     XLSX.writeFile(wb, fname);
-    toast.success("Excel gerado");
+    toast.success(`Excel gerado com ${linhas.length} produto(s)`);
   };
 
 
