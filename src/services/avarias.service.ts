@@ -50,6 +50,7 @@ export type Avaria = {
   nota_id: string | null;
   canhoto_id: string | null;
   pagamento_id: string | null;
+  lote_id: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -160,6 +161,7 @@ export async function criarComProduto(params: {
   motivo?: string | null;
   observacoes?: string | null;
   responsavel?: string | null;
+  lote_id?: string | null;
 }) {
   const p = params.produto;
   return criar({
@@ -180,6 +182,7 @@ export async function criarComProduto(params: {
     motivo: params.motivo ?? null,
     observacoes: params.observacoes ?? null,
     responsavel: params.responsavel ?? null,
+    lote_id: params.lote_id ?? null,
   });
 }
 
