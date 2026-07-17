@@ -267,25 +267,28 @@ function PaleteDetailPage() {
 
   // ============ Finalizar ============
   const [openFin, setOpenFin] = useState(false);
-  const [lojaDest, setLojaDest] = useState("");
-  const [nfsInput, setNfsInput] = useState("");
+  const [nfRows, setNfRows] = useState<Array<{ nf: string; loja: string }>>([
+    { nf: "", loja: "" },
+  ]);
   const [transp, setTransp] = useState("");
   const [dataExp, setDataExp] = useState(() => new Date().toISOString().slice(0, 10));
   const [obsFinais, setObsFinais] = useState("");
   const [finalizando, setFinalizando] = useState(false);
 
   const finalizarPalete = async () => {
-    if (!lojaDest.trim()) return toast.error("Informe a loja destino");
     if (itens.length === 0) return toast.error("O palete está vazio");
-    const nfs = nfsInput
-      .split(/[,;\n]/)
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const pares = nfRows
+      .map((r) => ({ nf: r.nf.trim(), loja: r.loja.trim() }))
+      .filter((r) => r.nf || r.loja);
+    if (pares.length === 0) return toast.error("Informe pelo menos uma NF e loja");
+    for (const r of pares) {
+      if (!r.nf) return toast.error("Há uma linha sem número de NF");
+      if (!r.loja) return toast.error(`Informe a loja para a NF ${r.nf}`);
+    }
     setFinalizando(true);
     try {
       await finalizar(id, {
-        loja_destino: lojaDest.trim(),
-        notas_fiscais: nfs,
+        notas_faturamento: pares,
         data_expedicao: new Date(dataExp).toISOString(),
         transportadora: transp.trim() || null,
         observacoes_finais: obsFinais.trim() || null,
@@ -361,6 +364,11 @@ function PaleteDetailPage() {
             <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
               <Boxes className="h-6 w-6 text-primary" /> {palete.codigo}
             </h1>
+            {palete.loja_destino && (
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1 rounded-md bg-primary/10 text-primary border border-primary/20">
+                <Store className="h-3.5 w-3.5" /> {palete.loja_destino}
+              </span>
+            )}
             <span
               className={`text-xs font-medium px-2 py-1 rounded ${statusBadgeClasses(palete.status)}`}
             >
@@ -416,20 +424,44 @@ function PaleteDetailPage() {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
             <InfoField icon={User} label="Responsável" value={palete.responsavel} />
-            <InfoField icon={Store} label="Loja destino" value={palete.loja_destino} />
-            <InfoField
-              icon={FileText}
-              label="NF(s)"
-              value={palete.notas_fiscais?.join(", ") || null}
-            />
             <InfoField
               icon={CalendarClock}
               label="Expedição"
               value={palete.data_expedicao ? formatDate(palete.data_expedicao) : null}
             />
             <InfoField icon={Truck} label="Transportadora" value={palete.transportadora} />
+            <InfoField icon={Store} label="Loja(s) destino" value={palete.loja_destino} />
+            {palete.notas_faturamento && palete.notas_faturamento.length > 0 ? (
+              <div className="sm:col-span-2 lg:col-span-4">
+                <div className="text-xs uppercase text-muted-foreground flex items-center gap-1 mb-1.5">
+                  <FileText className="h-3.5 w-3.5" /> Notas fiscais faturadas
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {palete.notas_faturamento.map((n, i) => (
+                    <div
+                      key={i}
+                      className="inline-flex items-center gap-2 rounded-md border border-border bg-muted/40 pl-2 pr-1 py-1 text-xs"
+                    >
+                      <span className="font-semibold">NF {n.nf}</span>
+                      <span className="inline-flex items-center gap-1 rounded bg-primary/10 text-primary px-1.5 py-0.5 font-medium">
+                        <Store className="h-3 w-3" />
+                        {n.loja}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              palete.notas_fiscais?.length > 0 && (
+                <InfoField
+                  icon={FileText}
+                  label="NF(s)"
+                  value={palete.notas_fiscais.join(", ")}
+                />
+              )
+            )}
             {palete.observacoes_finais && (
-              <div className="sm:col-span-2 lg:col-span-3">
+              <div className="sm:col-span-2 lg:col-span-4">
                 <Label className="text-xs uppercase text-muted-foreground">Observações finais</Label>
                 <p className="text-sm mt-1">{palete.observacoes_finais}</p>
               </div>
@@ -715,21 +747,53 @@ function PaleteDetailPage() {
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label>Loja destino *</Label>
-              <Input
-                value={lojaDest}
-                onChange={(e) => setLojaDest(e.target.value)}
-                placeholder="Ex: Loja 12 - Centro"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Nota(s) fiscal(is)</Label>
-              <Textarea
-                rows={2}
-                value={nfsInput}
-                onChange={(e) => setNfsInput(e.target.value)}
-                placeholder="Separe múltiplas NFs por vírgula ou linha"
-              />
+              <div className="flex items-center justify-between">
+                <Label>Notas fiscais e loja faturada *</Label>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setNfRows((r) => [...r, { nf: "", loja: "" }])}
+                >
+                  <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar NF
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {nfRows.map((row, i) => (
+                  <div key={i} className="grid grid-cols-[1fr_1.4fr_auto] gap-2">
+                    <Input
+                      value={row.nf}
+                      onChange={(e) =>
+                        setNfRows((rs) =>
+                          rs.map((r, idx) => (idx === i ? { ...r, nf: e.target.value } : r)),
+                        )
+                      }
+                      placeholder="Nº da NF"
+                    />
+                    <Input
+                      value={row.loja}
+                      onChange={(e) =>
+                        setNfRows((rs) =>
+                          rs.map((r, idx) => (idx === i ? { ...r, loja: e.target.value } : r)),
+                        )
+                      }
+                      placeholder="Loja faturada (ex: Loja 12 - Centro)"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() =>
+                        setNfRows((rs) => (rs.length === 1 ? rs : rs.filter((_, idx) => idx !== i)))
+                      }
+                      disabled={nfRows.length === 1}
+                      aria-label="Remover NF"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">

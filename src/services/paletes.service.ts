@@ -24,6 +24,8 @@ export const PALETE_STATUS_ORDER: PaleteStatus[] = [
   "cancelado",
 ];
 
+export type NotaFaturamento = { nf: string; loja: string };
+
 export type Palete = {
   id: string;
   codigo: string;
@@ -35,6 +37,7 @@ export type Palete = {
   observacoes: string | null;
   observacoes_finais: string | null;
   notas_fiscais: string[];
+  notas_faturamento: NotaFaturamento[];
   data_expedicao: string | null;
   created_at: string;
   updated_at: string;
@@ -140,17 +143,20 @@ export async function atualizar(id: string, patch: Partial<Palete>): Promise<Pal
 export async function finalizar(
   id: string,
   dados: {
-    loja_destino: string;
-    notas_fiscais: string[];
+    notas_faturamento: NotaFaturamento[];
     data_expedicao: string;
     transportadora?: string | null;
     observacoes_finais?: string | null;
   },
 ): Promise<Palete> {
+  const lojas = Array.from(
+    new Set(dados.notas_faturamento.map((n) => n.loja.trim()).filter(Boolean)),
+  );
   return atualizar(id, {
     status: "expedido",
-    loja_destino: dados.loja_destino,
-    notas_fiscais: dados.notas_fiscais,
+    loja_destino: lojas.join(" • ") || null,
+    notas_faturamento: dados.notas_faturamento,
+    notas_fiscais: dados.notas_faturamento.map((n) => n.nf),
     data_expedicao: dados.data_expedicao,
     transportadora: dados.transportadora ?? null,
     observacoes_finais: dados.observacoes_finais ?? null,

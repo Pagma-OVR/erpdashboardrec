@@ -223,9 +223,17 @@ function PaleteCard({ palete: p }: { palete: PaleteComTotais }) {
       className="group rounded-xl border bg-card p-4 shadow-sm hover:border-primary hover:shadow-md transition-all block"
     >
       <div className="flex items-start justify-between gap-2 mb-2">
-        <div className="min-w-0">
-          <div className="text-base font-bold tabular-nums truncate">{p.codigo}</div>
-          <div className="text-xs text-muted-foreground">{formatDate(p.created_at)}</div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="text-base font-bold tabular-nums truncate">{p.codigo}</div>
+            {p.loja_destino && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 max-w-full truncate">
+                <Store className="h-3 w-3 shrink-0" />
+                <span className="truncate">{p.loja_destino}</span>
+              </span>
+            )}
+          </div>
+          <div className="text-xs text-muted-foreground mt-0.5">{formatDate(p.created_at)}</div>
         </div>
         <span
           className={`text-[10px] font-medium px-2 py-0.5 rounded shrink-0 ${statusBadgeClasses(p.status)}`}
@@ -234,21 +242,30 @@ function PaleteCard({ palete: p }: { palete: PaleteComTotais }) {
         </span>
       </div>
 
-      <div className="space-y-1 text-xs text-muted-foreground min-h-[3rem]">
+      <div className="space-y-1.5 text-xs text-muted-foreground min-h-[3rem]">
         {p.responsavel && (
           <div className="flex items-center gap-1.5">
             <User className="h-3.5 w-3.5" />
             <span className="truncate">{p.responsavel}</span>
           </div>
         )}
-        {p.loja_destino && (
-          <div className="flex items-center gap-1.5">
-            <Store className="h-3.5 w-3.5" />
-            <span className="truncate">{p.loja_destino}</span>
+        {p.notas_faturamento && p.notas_faturamento.length > 0 ? (
+          <div className="flex flex-wrap gap-1">
+            {p.notas_faturamento.map((n, i) => (
+              <span
+                key={i}
+                className="inline-flex items-center gap-1 rounded border border-border bg-muted/50 px-1.5 py-0.5 text-[10px]"
+              >
+                <span className="font-semibold text-foreground">NF {n.nf}</span>
+                <span className="text-primary font-medium">→ {n.loja}</span>
+              </span>
+            ))}
           </div>
-        )}
-        {p.notas_fiscais && p.notas_fiscais.length > 0 && (
-          <div className="truncate">NF: {p.notas_fiscais.join(", ")}</div>
+        ) : (
+          p.notas_fiscais &&
+          p.notas_fiscais.length > 0 && (
+            <div className="truncate">NF: {p.notas_fiscais.join(", ")}</div>
+          )
         )}
       </div>
 
