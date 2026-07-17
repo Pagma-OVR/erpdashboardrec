@@ -424,20 +424,44 @@ function PaleteDetailPage() {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
             <InfoField icon={User} label="Responsável" value={palete.responsavel} />
-            <InfoField icon={Store} label="Loja destino" value={palete.loja_destino} />
-            <InfoField
-              icon={FileText}
-              label="NF(s)"
-              value={palete.notas_fiscais?.join(", ") || null}
-            />
             <InfoField
               icon={CalendarClock}
               label="Expedição"
               value={palete.data_expedicao ? formatDate(palete.data_expedicao) : null}
             />
             <InfoField icon={Truck} label="Transportadora" value={palete.transportadora} />
+            <InfoField icon={Store} label="Loja(s) destino" value={palete.loja_destino} />
+            {palete.notas_faturamento && palete.notas_faturamento.length > 0 ? (
+              <div className="sm:col-span-2 lg:col-span-4">
+                <div className="text-xs uppercase text-muted-foreground flex items-center gap-1 mb-1.5">
+                  <FileText className="h-3.5 w-3.5" /> Notas fiscais faturadas
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {palete.notas_faturamento.map((n, i) => (
+                    <div
+                      key={i}
+                      className="inline-flex items-center gap-2 rounded-md border border-border bg-muted/40 pl-2 pr-1 py-1 text-xs"
+                    >
+                      <span className="font-semibold">NF {n.nf}</span>
+                      <span className="inline-flex items-center gap-1 rounded bg-primary/10 text-primary px-1.5 py-0.5 font-medium">
+                        <Store className="h-3 w-3" />
+                        {n.loja}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              palete.notas_fiscais?.length > 0 && (
+                <InfoField
+                  icon={FileText}
+                  label="NF(s)"
+                  value={palete.notas_fiscais.join(", ")}
+                />
+              )
+            )}
             {palete.observacoes_finais && (
-              <div className="sm:col-span-2 lg:col-span-3">
+              <div className="sm:col-span-2 lg:col-span-4">
                 <Label className="text-xs uppercase text-muted-foreground">Observações finais</Label>
                 <p className="text-sm mt-1">{palete.observacoes_finais}</p>
               </div>
