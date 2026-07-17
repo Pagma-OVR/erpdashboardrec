@@ -267,25 +267,28 @@ function PaleteDetailPage() {
 
   // ============ Finalizar ============
   const [openFin, setOpenFin] = useState(false);
-  const [lojaDest, setLojaDest] = useState("");
-  const [nfsInput, setNfsInput] = useState("");
+  const [nfRows, setNfRows] = useState<Array<{ nf: string; loja: string }>>([
+    { nf: "", loja: "" },
+  ]);
   const [transp, setTransp] = useState("");
   const [dataExp, setDataExp] = useState(() => new Date().toISOString().slice(0, 10));
   const [obsFinais, setObsFinais] = useState("");
   const [finalizando, setFinalizando] = useState(false);
 
   const finalizarPalete = async () => {
-    if (!lojaDest.trim()) return toast.error("Informe a loja destino");
     if (itens.length === 0) return toast.error("O palete está vazio");
-    const nfs = nfsInput
-      .split(/[,;\n]/)
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const pares = nfRows
+      .map((r) => ({ nf: r.nf.trim(), loja: r.loja.trim() }))
+      .filter((r) => r.nf || r.loja);
+    if (pares.length === 0) return toast.error("Informe pelo menos uma NF e loja");
+    for (const r of pares) {
+      if (!r.nf) return toast.error("Há uma linha sem número de NF");
+      if (!r.loja) return toast.error(`Informe a loja para a NF ${r.nf}`);
+    }
     setFinalizando(true);
     try {
       await finalizar(id, {
-        loja_destino: lojaDest.trim(),
-        notas_fiscais: nfs,
+        notas_faturamento: pares,
         data_expedicao: new Date(dataExp).toISOString(),
         transportadora: transp.trim() || null,
         observacoes_finais: obsFinais.trim() || null,
