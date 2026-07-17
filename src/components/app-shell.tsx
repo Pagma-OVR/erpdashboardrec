@@ -8,15 +8,37 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type NavItem = { label: string; to: string; icon: React.ComponentType<{ className?: string }> };
+type NavSection = { label: string; items: NavItem[] };
 
-const NAV: NavItem[] = [
-  { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
-  { label: "Notas Fiscais", to: "/notas", icon: FileText },
-  { label: "Nova Nota", to: "/notas/nova", icon: Plus },
-  { label: "Canhotos Retidos", to: "/canhotos", icon: Receipt },
-  { label: "Troca e Avaria", to: "/paletes", icon: PackageX },
-  { label: "Catálogo de Produtos", to: "/catalogo", icon: Package },
-  { label: "Minha Conta", to: "/perfil", icon: UserCog },
+const NAV_SECTIONS: NavSection[] = [
+  {
+    label: "Visão Geral",
+    items: [{ label: "Dashboard", to: "/dashboard", icon: LayoutDashboard }],
+  },
+  {
+    label: "Recebimento Fiscal",
+    items: [
+      { label: "Registrar Nota", to: "/notas/nova", icon: Plus },
+      { label: "Notas Fiscais", to: "/notas", icon: FileText },
+      { label: "Canhotos Retidos", to: "/canhotos", icon: Receipt },
+    ],
+  },
+  {
+    label: "Troca e Avaria",
+    items: [
+      { label: "Paletes de Expedição", to: "/paletes", icon: PackageX },
+    ],
+  },
+  {
+    label: "Cadastros",
+    items: [
+      { label: "Catálogo de Produtos", to: "/catalogo", icon: Package },
+    ],
+  },
+  {
+    label: "Configurações",
+    items: [{ label: "Minha Conta", to: "/perfil", icon: UserCog }],
+  },
 ];
 
 
