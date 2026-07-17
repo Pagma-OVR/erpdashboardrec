@@ -447,6 +447,9 @@ function PaleteDetailPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={exportarExcel} disabled={itens.length === 0}>
+            <Download className="h-4 w-4 mr-1" /> Exportar Excel
+          </Button>
           <Button variant="outline" size="sm" disabled title="Em breve">
             <FileSpreadsheet className="h-4 w-4 mr-1" /> Romaneio
           </Button>
