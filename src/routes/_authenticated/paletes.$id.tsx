@@ -718,21 +718,53 @@ function PaleteDetailPage() {
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label>Loja destino *</Label>
-              <Input
-                value={lojaDest}
-                onChange={(e) => setLojaDest(e.target.value)}
-                placeholder="Ex: Loja 12 - Centro"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Nota(s) fiscal(is)</Label>
-              <Textarea
-                rows={2}
-                value={nfsInput}
-                onChange={(e) => setNfsInput(e.target.value)}
-                placeholder="Separe múltiplas NFs por vírgula ou linha"
-              />
+              <div className="flex items-center justify-between">
+                <Label>Notas fiscais e loja faturada *</Label>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setNfRows((r) => [...r, { nf: "", loja: "" }])}
+                >
+                  <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar NF
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {nfRows.map((row, i) => (
+                  <div key={i} className="grid grid-cols-[1fr_1.4fr_auto] gap-2">
+                    <Input
+                      value={row.nf}
+                      onChange={(e) =>
+                        setNfRows((rs) =>
+                          rs.map((r, idx) => (idx === i ? { ...r, nf: e.target.value } : r)),
+                        )
+                      }
+                      placeholder="Nº da NF"
+                    />
+                    <Input
+                      value={row.loja}
+                      onChange={(e) =>
+                        setNfRows((rs) =>
+                          rs.map((r, idx) => (idx === i ? { ...r, loja: e.target.value } : r)),
+                        )
+                      }
+                      placeholder="Loja faturada (ex: Loja 12 - Centro)"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() =>
+                        setNfRows((rs) => (rs.length === 1 ? rs : rs.filter((_, idx) => idx !== i)))
+                      }
+                      disabled={nfRows.length === 1}
+                      aria-label="Remover NF"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
