@@ -430,7 +430,7 @@ function PaleteDetailPage() {
               label="Expedição"
               value={palete.data_expedicao ? formatDate(palete.data_expedicao) : null}
             />
-            <InfoField icon={Truck} label="Transportadora" value={palete.transportadora} />
+            
             <InfoField icon={Store} label="Loja(s) destino" value={palete.loja_destino} />
             {palete.notas_faturamento && palete.notas_faturamento.length > 0 ? (
               <div className="sm:col-span-2 lg:col-span-4">
