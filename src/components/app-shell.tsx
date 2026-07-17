@@ -14,7 +14,7 @@ const NAV: NavItem[] = [
   { label: "Notas Fiscais", to: "/notas", icon: FileText },
   { label: "Nova Nota", to: "/notas/nova", icon: Plus },
   { label: "Canhotos Retidos", to: "/canhotos", icon: Receipt },
-  { label: "Troca e Avaria", to: "/avarias", icon: PackageX },
+  { label: "Troca e Avaria", to: "/paletes", icon: PackageX },
   { label: "Catálogo de Produtos", to: "/catalogo", icon: Package },
   { label: "Minha Conta", to: "/perfil", icon: UserCog },
 ];
