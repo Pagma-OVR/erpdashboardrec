@@ -161,6 +161,7 @@ export async function criarComProduto(params: {
   motivo?: string | null;
   observacoes?: string | null;
   responsavel?: string | null;
+  lote_id?: string | null;
 }) {
   const p = params.produto;
   return criar({
