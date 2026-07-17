@@ -85,7 +85,7 @@ export const extrairDadosNota = createServerFn({ method: "POST" })
             content: [
               {
                 type: "text",
-                text: "Extraia fornecedor, número da nota e data de emissão desta nota fiscal. Retorne null para qualquer campo que não estiver claramente legível.",
+        text: "Extraia fornecedor, número da nota, data de emissão e o motivo da devolução (a partir do bloco DADOS ADICIONAIS). Retorne null para fornecedor/numero/data se ilegível, e 'Devolução automática' para motivo_devolucao se não houver razão clara.",
               },
               contentPart,
             ],
@@ -98,10 +98,11 @@ export const extrairDadosNota = createServerFn({ method: "POST" })
         fornecedor: normalize(output.fornecedor),
         numero_nota: normalize(output.numero_nota),
         data_emissao: normalizeDate(output.data_emissao),
+        motivo_devolucao: normalize(output.motivo_devolucao) ?? "Devolução automática",
       };
     } catch (error) {
       if (NoObjectGeneratedError.isInstance(error)) {
-        return { fornecedor: null, numero_nota: null, data_emissao: null };
+        return { fornecedor: null, numero_nota: null, data_emissao: null, motivo_devolucao: "Devolução automática" };
       }
       throw error;
     }
