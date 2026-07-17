@@ -18,6 +18,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedCanhotosRouteImport } from './routes/_authenticated/canhotos'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
+import { Route as AuthenticatedPaletesIndexRouteImport } from './routes/_authenticated/paletes.index'
 import { Route as AuthenticatedNotasIndexRouteImport } from './routes/_authenticated/notas.index'
 import { Route as AuthenticatedCatalogoIndexRouteImport } from './routes/_authenticated/catalogo.index'
 import { Route as AuthenticatedAvariasIndexRouteImport } from './routes/_authenticated/avarias.index'
@@ -76,6 +77,12 @@ const Char91DotmcpChar93ListToolsRoute =
     id: '/.mcp/list-tools',
     path: '/.mcp/list-tools',
     getParentRoute: () => rootRouteImport,
+  } as any)
+const AuthenticatedPaletesIndexRoute =
+  AuthenticatedPaletesIndexRouteImport.update({
+    id: '/paletes/',
+    path: '/paletes/',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedNotasIndexRoute = AuthenticatedNotasIndexRouteImport.update({
   id: '/notas/',
@@ -164,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/avarias/': typeof AuthenticatedAvariasIndexRoute
   '/catalogo/': typeof AuthenticatedCatalogoIndexRoute
   '/notas/': typeof AuthenticatedNotasIndexRoute
+  '/paletes/': typeof AuthenticatedPaletesIndexRoute
   '/notas/$id/editar': typeof AuthenticatedNotasIdEditarRoute
   '/notas/$id/': typeof AuthenticatedNotasIdIndexRoute
 }
@@ -186,6 +194,7 @@ export interface FileRoutesByTo {
   '/avarias': typeof AuthenticatedAvariasIndexRoute
   '/catalogo': typeof AuthenticatedCatalogoIndexRoute
   '/notas': typeof AuthenticatedNotasIndexRoute
+  '/paletes': typeof AuthenticatedPaletesIndexRoute
   '/notas/$id/editar': typeof AuthenticatedNotasIdEditarRoute
   '/notas/$id': typeof AuthenticatedNotasIdIndexRoute
 }
@@ -210,6 +219,7 @@ export interface FileRoutesById {
   '/_authenticated/avarias/': typeof AuthenticatedAvariasIndexRoute
   '/_authenticated/catalogo/': typeof AuthenticatedCatalogoIndexRoute
   '/_authenticated/notas/': typeof AuthenticatedNotasIndexRoute
+  '/_authenticated/paletes/': typeof AuthenticatedPaletesIndexRoute
   '/_authenticated/notas/$id/editar': typeof AuthenticatedNotasIdEditarRoute
   '/_authenticated/notas/$id/': typeof AuthenticatedNotasIdIndexRoute
 }
@@ -234,6 +244,7 @@ export interface FileRouteTypes {
     | '/avarias/'
     | '/catalogo/'
     | '/notas/'
+    | '/paletes/'
     | '/notas/$id/editar'
     | '/notas/$id/'
   fileRoutesByTo: FileRoutesByTo
@@ -256,6 +267,7 @@ export interface FileRouteTypes {
     | '/avarias'
     | '/catalogo'
     | '/notas'
+    | '/paletes'
     | '/notas/$id/editar'
     | '/notas/$id'
   id:
@@ -279,6 +291,7 @@ export interface FileRouteTypes {
     | '/_authenticated/avarias/'
     | '/_authenticated/catalogo/'
     | '/_authenticated/notas/'
+    | '/_authenticated/paletes/'
     | '/_authenticated/notas/$id/editar'
     | '/_authenticated/notas/$id/'
   fileRoutesById: FileRoutesById
@@ -358,6 +371,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/.mcp/list-tools'
       preLoaderRoute: typeof Char91DotmcpChar93ListToolsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/paletes/': {
+      id: '/_authenticated/paletes/'
+      path: '/paletes'
+      fullPath: '/paletes/'
+      preLoaderRoute: typeof AuthenticatedPaletesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/notas/': {
       id: '/_authenticated/notas/'
@@ -458,6 +478,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAvariasIndexRoute: typeof AuthenticatedAvariasIndexRoute
   AuthenticatedCatalogoIndexRoute: typeof AuthenticatedCatalogoIndexRoute
   AuthenticatedNotasIndexRoute: typeof AuthenticatedNotasIndexRoute
+  AuthenticatedPaletesIndexRoute: typeof AuthenticatedPaletesIndexRoute
   AuthenticatedNotasIdEditarRoute: typeof AuthenticatedNotasIdEditarRoute
   AuthenticatedNotasIdIndexRoute: typeof AuthenticatedNotasIdIndexRoute
 }
@@ -474,6 +495,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAvariasIndexRoute: AuthenticatedAvariasIndexRoute,
   AuthenticatedCatalogoIndexRoute: AuthenticatedCatalogoIndexRoute,
   AuthenticatedNotasIndexRoute: AuthenticatedNotasIndexRoute,
+  AuthenticatedPaletesIndexRoute: AuthenticatedPaletesIndexRoute,
   AuthenticatedNotasIdEditarRoute: AuthenticatedNotasIdEditarRoute,
   AuthenticatedNotasIdIndexRoute: AuthenticatedNotasIdIndexRoute,
 }
