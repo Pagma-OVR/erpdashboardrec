@@ -291,7 +291,7 @@ function PaleteDetailPage() {
       await finalizar(id, {
         notas_faturamento: pares,
         data_expedicao: new Date(dataExp).toISOString(),
-        transportadora: transp.trim() || null,
+        transportadora: null,
         observacoes_finais: obsFinais.trim() || null,
       });
       qc.invalidateQueries({ queryKey: ["palete", id] });
