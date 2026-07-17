@@ -166,6 +166,11 @@ export function NotaForm(props: Props) {
           atualizados++;
         }
       }
+      if (dados.motivo_devolucao) {
+        if (aplicarSugestao("motivo", "Motivo da devolução", motivo, dados.motivo_devolucao, setMotivo)) {
+          atualizados++;
+        }
+      }
 
       const semDados = !dados.fornecedor && !dados.numero_nota && !dados.data_emissao;
       if (semDados) {
