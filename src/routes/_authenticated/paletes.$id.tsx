@@ -796,15 +796,9 @@ function PaleteDetailPage() {
                 ))}
               </div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label>Data da expedição</Label>
-                <Input type="date" value={dataExp} onChange={(e) => setDataExp(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Transportadora</Label>
-                <Input value={transp} onChange={(e) => setTransp(e.target.value)} />
-              </div>
+            <div className="space-y-1.5">
+              <Label>Data da expedição</Label>
+              <Input type="date" value={dataExp} onChange={(e) => setDataExp(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label>Observações finais</Label>
