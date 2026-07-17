@@ -786,6 +786,54 @@ export type Database = {
           },
         ]
       }
+      paletes: {
+        Row: {
+          codigo: string
+          created_at: string
+          criado_por: string
+          data_expedicao: string | null
+          id: string
+          loja_destino: string | null
+          notas_fiscais: string[]
+          observacoes: string | null
+          observacoes_finais: string | null
+          responsavel: string | null
+          status: Database["public"]["Enums"]["palete_status"]
+          transportadora: string | null
+          updated_at: string
+        }
+        Insert: {
+          codigo?: string
+          created_at?: string
+          criado_por: string
+          data_expedicao?: string | null
+          id?: string
+          loja_destino?: string | null
+          notas_fiscais?: string[]
+          observacoes?: string | null
+          observacoes_finais?: string | null
+          responsavel?: string | null
+          status?: Database["public"]["Enums"]["palete_status"]
+          transportadora?: string | null
+          updated_at?: string
+        }
+        Update: {
+          codigo?: string
+          created_at?: string
+          criado_por?: string
+          data_expedicao?: string | null
+          id?: string
+          loja_destino?: string | null
+          notas_fiscais?: string[]
+          observacoes?: string | null
+          observacoes_finais?: string | null
+          responsavel?: string | null
+          status?: Database["public"]["Enums"]["palete_status"]
+          transportadora?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       produto_codigos: {
         Row: {
           codigo: string
@@ -1028,6 +1076,12 @@ export type Database = {
         | "finalizada"
         | "cancelada"
       pagamento_status: "pendente" | "pago" | "cancelado"
+      palete_status:
+        | "em_montagem"
+        | "expedido"
+        | "aguardando_devolucao_fornecedor"
+        | "finalizado"
+        | "cancelado"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1186,6 +1240,13 @@ export const Constants = {
         "cancelada",
       ],
       pagamento_status: ["pendente", "pago", "cancelado"],
+      palete_status: [
+        "em_montagem",
+        "expedido",
+        "aguardando_devolucao_fornecedor",
+        "finalizado",
+        "cancelado",
+      ],
     },
   },
 } as const
