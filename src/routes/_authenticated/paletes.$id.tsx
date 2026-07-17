@@ -272,7 +272,6 @@ function PaleteDetailPage() {
   const [nfRows, setNfRows] = useState<Array<{ nf: string; loja: string }>>([
     { nf: "", loja: "" },
   ]);
-  const [transp, setTransp] = useState("");
   const [dataExp, setDataExp] = useState(() => new Date().toISOString().slice(0, 10));
   const [obsFinais, setObsFinais] = useState("");
   const [finalizando, setFinalizando] = useState(false);
