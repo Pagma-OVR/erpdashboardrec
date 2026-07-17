@@ -24,6 +24,8 @@ export const PALETE_STATUS_ORDER: PaleteStatus[] = [
   "cancelado",
 ];
 
+export type NotaFaturamento = { nf: string; loja: string };
+
 export type Palete = {
   id: string;
   codigo: string;
@@ -35,6 +37,7 @@ export type Palete = {
   observacoes: string | null;
   observacoes_finais: string | null;
   notas_fiscais: string[];
+  notas_faturamento: NotaFaturamento[];
   data_expedicao: string | null;
   created_at: string;
   updated_at: string;
