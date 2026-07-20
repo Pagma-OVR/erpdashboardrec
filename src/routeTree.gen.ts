@@ -24,6 +24,8 @@ import { Route as AuthenticatedCatalogoIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedAvariasIndexRouteImport } from './routes/_authenticated/avarias.index'
 import { Route as AuthenticatedPaletesNovoRouteImport } from './routes/_authenticated/paletes.novo'
 import { Route as AuthenticatedPaletesIdRouteImport } from './routes/_authenticated/paletes.$id'
+import { Route as AuthenticatedNotasValidarRouteImport } from './routes/_authenticated/notas.validar'
+import { Route as AuthenticatedNotasPendenciasRouteImport } from './routes/_authenticated/notas.pendencias'
 import { Route as AuthenticatedNotasNovaRouteImport } from './routes/_authenticated/notas.nova'
 import { Route as AuthenticatedCatalogoSincronizarRouteImport } from './routes/_authenticated/catalogo.sincronizar'
 import { Route as AuthenticatedCatalogoIdRouteImport } from './routes/_authenticated/catalogo.$id'
@@ -114,6 +116,18 @@ const AuthenticatedPaletesIdRoute = AuthenticatedPaletesIdRouteImport.update({
   path: '/paletes/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedNotasValidarRoute =
+  AuthenticatedNotasValidarRouteImport.update({
+    id: '/notas/validar',
+    path: '/notas/validar',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedNotasPendenciasRoute =
+  AuthenticatedNotasPendenciasRouteImport.update({
+    id: '/notas/pendencias',
+    path: '/notas/pendencias',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedNotasNovaRoute = AuthenticatedNotasNovaRouteImport.update({
   id: '/notas/nova',
   path: '/notas/nova',
@@ -181,6 +195,8 @@ export interface FileRoutesByFullPath {
   '/catalogo/$id': typeof AuthenticatedCatalogoIdRoute
   '/catalogo/sincronizar': typeof AuthenticatedCatalogoSincronizarRoute
   '/notas/nova': typeof AuthenticatedNotasNovaRoute
+  '/notas/pendencias': typeof AuthenticatedNotasPendenciasRoute
+  '/notas/validar': typeof AuthenticatedNotasValidarRoute
   '/paletes/$id': typeof AuthenticatedPaletesIdRoute
   '/paletes/novo': typeof AuthenticatedPaletesNovoRoute
   '/avarias/': typeof AuthenticatedAvariasIndexRoute
@@ -206,6 +222,8 @@ export interface FileRoutesByTo {
   '/catalogo/$id': typeof AuthenticatedCatalogoIdRoute
   '/catalogo/sincronizar': typeof AuthenticatedCatalogoSincronizarRoute
   '/notas/nova': typeof AuthenticatedNotasNovaRoute
+  '/notas/pendencias': typeof AuthenticatedNotasPendenciasRoute
+  '/notas/validar': typeof AuthenticatedNotasValidarRoute
   '/paletes/$id': typeof AuthenticatedPaletesIdRoute
   '/paletes/novo': typeof AuthenticatedPaletesNovoRoute
   '/avarias': typeof AuthenticatedAvariasIndexRoute
@@ -233,6 +251,8 @@ export interface FileRoutesById {
   '/_authenticated/catalogo/$id': typeof AuthenticatedCatalogoIdRoute
   '/_authenticated/catalogo/sincronizar': typeof AuthenticatedCatalogoSincronizarRoute
   '/_authenticated/notas/nova': typeof AuthenticatedNotasNovaRoute
+  '/_authenticated/notas/pendencias': typeof AuthenticatedNotasPendenciasRoute
+  '/_authenticated/notas/validar': typeof AuthenticatedNotasValidarRoute
   '/_authenticated/paletes/$id': typeof AuthenticatedPaletesIdRoute
   '/_authenticated/paletes/novo': typeof AuthenticatedPaletesNovoRoute
   '/_authenticated/avarias/': typeof AuthenticatedAvariasIndexRoute
@@ -260,6 +280,8 @@ export interface FileRouteTypes {
     | '/catalogo/$id'
     | '/catalogo/sincronizar'
     | '/notas/nova'
+    | '/notas/pendencias'
+    | '/notas/validar'
     | '/paletes/$id'
     | '/paletes/novo'
     | '/avarias/'
@@ -285,6 +307,8 @@ export interface FileRouteTypes {
     | '/catalogo/$id'
     | '/catalogo/sincronizar'
     | '/notas/nova'
+    | '/notas/pendencias'
+    | '/notas/validar'
     | '/paletes/$id'
     | '/paletes/novo'
     | '/avarias'
@@ -311,6 +335,8 @@ export interface FileRouteTypes {
     | '/_authenticated/catalogo/$id'
     | '/_authenticated/catalogo/sincronizar'
     | '/_authenticated/notas/nova'
+    | '/_authenticated/notas/pendencias'
+    | '/_authenticated/notas/validar'
     | '/_authenticated/paletes/$id'
     | '/_authenticated/paletes/novo'
     | '/_authenticated/avarias/'
@@ -439,6 +465,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPaletesIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/notas/validar': {
+      id: '/_authenticated/notas/validar'
+      path: '/notas/validar'
+      fullPath: '/notas/validar'
+      preLoaderRoute: typeof AuthenticatedNotasValidarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/notas/pendencias': {
+      id: '/_authenticated/notas/pendencias'
+      path: '/notas/pendencias'
+      fullPath: '/notas/pendencias'
+      preLoaderRoute: typeof AuthenticatedNotasPendenciasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/notas/nova': {
       id: '/_authenticated/notas/nova'
       path: '/notas/nova'
@@ -514,6 +554,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCatalogoIdRoute: typeof AuthenticatedCatalogoIdRoute
   AuthenticatedCatalogoSincronizarRoute: typeof AuthenticatedCatalogoSincronizarRoute
   AuthenticatedNotasNovaRoute: typeof AuthenticatedNotasNovaRoute
+  AuthenticatedNotasPendenciasRoute: typeof AuthenticatedNotasPendenciasRoute
+  AuthenticatedNotasValidarRoute: typeof AuthenticatedNotasValidarRoute
   AuthenticatedPaletesIdRoute: typeof AuthenticatedPaletesIdRoute
   AuthenticatedPaletesNovoRoute: typeof AuthenticatedPaletesNovoRoute
   AuthenticatedAvariasIndexRoute: typeof AuthenticatedAvariasIndexRoute
@@ -533,6 +575,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCatalogoIdRoute: AuthenticatedCatalogoIdRoute,
   AuthenticatedCatalogoSincronizarRoute: AuthenticatedCatalogoSincronizarRoute,
   AuthenticatedNotasNovaRoute: AuthenticatedNotasNovaRoute,
+  AuthenticatedNotasPendenciasRoute: AuthenticatedNotasPendenciasRoute,
+  AuthenticatedNotasValidarRoute: AuthenticatedNotasValidarRoute,
   AuthenticatedPaletesIdRoute: AuthenticatedPaletesIdRoute,
   AuthenticatedPaletesNovoRoute: AuthenticatedPaletesNovoRoute,
   AuthenticatedAvariasIndexRoute: AuthenticatedAvariasIndexRoute,

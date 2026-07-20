@@ -1,0 +1,320 @@
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables, TablesInsert } from "@/integrations/supabase/types";
+
+export type NotaPendencia = Tables<"notas_pendencias">;
+
+export type NotaImportada = {
+  numero_nota: string;
+  serie?: string | null;
+  fornecedor: string;
+  cnpj_fornecedor?: string | null;
+  valor_nota?: number | null;
+  data_emissao?: string | null;
+  dados_extras?: Record<string, unknown>;
+};
+
+// -----------------------------------------------------------------------
+// Normalização / parsing
+// -----------------------------------------------------------------------
+
+const strip = (v: unknown) =>
+  String(v ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+const onlyDigits = (v: unknown) => String(v ?? "").replace(/\D+/g, "");
+
+export function normalizeNumeroNota(v: unknown): string {
+  const s = String(v ?? "").trim();
+  // Remove zeros à esquerda mas preserva string quando não numérico
+  const digits = onlyDigits(s);
+  return digits ? String(Number(digits)) : s.toLowerCase();
+}
+
+export function chaveDedup(n: Pick<NotaImportada, "numero_nota" | "cnpj_fornecedor" | "fornecedor">) {
+  const num = normalizeNumeroNota(n.numero_nota);
+  const cnpj = onlyDigits(n.cnpj_fornecedor);
+  const forn = strip(n.fornecedor);
+  return `${num}|${cnpj || forn}`;
+}
+
+// -----------------------------------------------------------------------
+// Parser de colagem (CSV / TSV / texto tabular)
+// -----------------------------------------------------------------------
+
+const SINONIMOS: Record<keyof NotaImportada, string[]> = {
+  numero_nota: ["numero", "numero nota", "nota", "nf", "nfe", "numero nf", "num nota", "no nota", "n nota"],
+  serie: ["serie", "série"],
+  fornecedor: ["fornecedor", "razao social", "razão social", "nome fornecedor", "fabricante", "emitente"],
+  cnpj_fornecedor: ["cnpj", "cnpj fornecedor", "cnpj emitente", "documento"],
+  valor_nota: ["valor", "valor nota", "valor total", "total nota", "vlr", "vlr total"],
+  data_emissao: ["emissao", "emissão", "data emissao", "data emissão", "dt emissao", "data"],
+  dados_extras: [],
+};
+
+function detectDelimiter(line: string): string {
+  if (line.includes("\t")) return "\t";
+  if (line.includes(";")) return ";";
+  if (line.includes(",")) return ",";
+  return /\s{2,}/.test(line) ? "  " : ",";
+}
+
+export function parseColagem(texto: string): { linhas: Record<string, string>[]; mapa: Partial<Record<keyof NotaImportada, string>> } {
+  const linhas = texto.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (linhas.length === 0) return { linhas: [], mapa: {} };
+  const delim = detectDelimiter(linhas[0]);
+  const split = (l: string) =>
+    delim === "  " ? l.split(/\s{2,}/) : l.split(delim);
+  const cabecalhos = split(linhas[0]).map((c) => c.trim());
+  const registros = linhas.slice(1).map((l) => {
+    const parts = split(l);
+    const obj: Record<string, string> = {};
+    cabecalhos.forEach((h, i) => (obj[h] = (parts[i] ?? "").trim()));
+    return obj;
+  });
+  const mapa = mapearColunas(cabecalhos);
+  return { linhas: registros, mapa };
+}
+
+export function mapearColunas(cabecalhos: string[]): Partial<Record<keyof NotaImportada, string>> {
+  const mapa: Partial<Record<keyof NotaImportada, string>> = {};
+  const normalizados = cabecalhos.map((c) => strip(c));
+  (Object.keys(SINONIMOS) as (keyof NotaImportada)[]).forEach((campo) => {
+    const sins = SINONIMOS[campo];
+    for (const s of sins) {
+      const idx = normalizados.findIndex((c) => c === s || c.includes(s));
+      if (idx >= 0) {
+        mapa[campo] = cabecalhos[idx];
+        return;
+      }
+    }
+  });
+  return mapa;
+}
+
+export function converterParaImportadas(
+  linhas: Record<string, string>[],
+  mapa: Partial<Record<keyof NotaImportada, string>>,
+): NotaImportada[] {
+  const out: NotaImportada[] = [];
+  for (const linha of linhas) {
+    const numero = mapa.numero_nota ? String(linha[mapa.numero_nota] ?? "").trim() : "";
+    const fornecedor = mapa.fornecedor ? String(linha[mapa.fornecedor] ?? "").trim() : "";
+    if (!numero || !fornecedor) continue;
+    const valorRaw = mapa.valor_nota ? String(linha[mapa.valor_nota] ?? "") : "";
+    const valor = valorRaw
+      ? Number(valorRaw.replace(/\./g, "").replace(",", ".").replace(/[^\d.-]/g, "")) || null
+      : null;
+    const dataRaw = mapa.data_emissao ? String(linha[mapa.data_emissao] ?? "").trim() : "";
+    const data = parseData(dataRaw);
+    const extras: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(linha)) {
+      if (Object.values(mapa).includes(k)) continue;
+      if (v) extras[k] = v;
+    }
+    out.push({
+      numero_nota: numero,
+      serie: mapa.serie ? String(linha[mapa.serie] ?? "").trim() || null : null,
+      fornecedor,
+      cnpj_fornecedor: mapa.cnpj_fornecedor ? onlyDigits(linha[mapa.cnpj_fornecedor]) || null : null,
+      valor_nota: valor,
+      data_emissao: data,
+      dados_extras: extras,
+    });
+  }
+  return out;
+}
+
+function parseData(v: string): string | null {
+  if (!v) return null;
+  const iso = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const br = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if (br) {
+    const y = br[3].length === 2 ? `20${br[3]}` : br[3];
+    return `${y}-${br[2].padStart(2, "0")}-${br[1].padStart(2, "0")}`;
+  }
+  return null;
+}
+
+// -----------------------------------------------------------------------
+// Validação contra notas cadastradas
+// -----------------------------------------------------------------------
+
+export type RelatorioValidacao = {
+  total: number;
+  encontradas: number;
+  naoCadastradas: NotaImportada[];
+  pendenciasCriadas: number;
+  pendenciasExistentes: number;
+};
+
+export async function validarECriarPendencias(
+  notas: NotaImportada[],
+  criadoPor: string,
+): Promise<RelatorioValidacao> {
+  const total = notas.length;
+  if (total === 0)
+    return { total: 0, encontradas: 0, naoCadastradas: [], pendenciasCriadas: 0, pendenciasExistentes: 0 };
+
+  // Busca todas notas do usuário (número normalizado) — paginação
+  const existentes = new Set<string>();
+  const size = 1000;
+  let from = 0;
+  for (;;) {
+    const { data, error } = await supabase
+      .from("notas_fiscais")
+      .select("numero_nota, fornecedor")
+      .eq("criado_por", criadoPor)
+      .range(from, from + size - 1);
+    if (error) throw error;
+    (data ?? []).forEach((n) => {
+      if (n.numero_nota) existentes.add(normalizeNumeroNota(n.numero_nota));
+    });
+    if (!data || data.length < size) break;
+    from += size;
+  }
+
+  const naoCadastradas: NotaImportada[] = [];
+  for (const n of notas) {
+    if (existentes.has(normalizeNumeroNota(n.numero_nota))) continue;
+    naoCadastradas.push(n);
+  }
+
+  if (naoCadastradas.length === 0)
+    return { total, encontradas: total, naoCadastradas: [], pendenciasCriadas: 0, pendenciasExistentes: 0 };
+
+  // Busca chaves já existentes de pendencias
+  const chaves = naoCadastradas.map((n) => chaveDedup(n));
+  const { data: existPend, error: errPend } = await supabase
+    .from("notas_pendencias")
+    .select("chave_dedup")
+    .eq("criado_por", criadoPor)
+    .in("chave_dedup", chaves);
+  if (errPend) throw errPend;
+  const chavesExist = new Set((existPend ?? []).map((p) => p.chave_dedup));
+
+  const novos: TablesInsert<"notas_pendencias">[] = [];
+  let existentesCount = 0;
+  for (const n of naoCadastradas) {
+    const k = chaveDedup(n);
+    if (chavesExist.has(k)) {
+      existentesCount++;
+      continue;
+    }
+    novos.push({
+      criado_por: criadoPor,
+      numero_nota: n.numero_nota,
+      serie: n.serie ?? null,
+      fornecedor: n.fornecedor,
+      cnpj_fornecedor: n.cnpj_fornecedor ?? null,
+      valor_nota: n.valor_nota ?? null,
+      data_emissao: n.data_emissao ?? null,
+      dados_extras: (n.dados_extras ?? {}) as never,
+      chave_dedup: k,
+    });
+    chavesExist.add(k);
+  }
+
+  if (novos.length > 0) {
+    const { error } = await supabase.from("notas_pendencias").insert(novos);
+    if (error) throw error;
+  }
+
+  return {
+    total,
+    encontradas: total - naoCadastradas.length,
+    naoCadastradas,
+    pendenciasCriadas: novos.length,
+    pendenciasExistentes: existentesCount,
+  };
+}
+
+// -----------------------------------------------------------------------
+// Listagem / ações
+// -----------------------------------------------------------------------
+
+export async function listarPendencias(): Promise<NotaPendencia[]> {
+  const { data, error } = await supabase
+    .from("notas_pendencias")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as NotaPendencia[];
+}
+
+/** Verifica notas cadastradas e resolve pendências correspondentes automaticamente. */
+export async function autoResolverPendencias(criadoPor: string): Promise<number> {
+  const { data: pend } = await supabase
+    .from("notas_pendencias")
+    .select("*")
+    .eq("criado_por", criadoPor)
+    .eq("status", "pendente");
+  if (!pend || pend.length === 0) return 0;
+
+  // Busca todos numeros de nota do usuario
+  const mapa = new Map<string, string>();
+  const size = 1000;
+  let from = 0;
+  for (;;) {
+    const { data, error } = await supabase
+      .from("notas_fiscais")
+      .select("id, numero_nota")
+      .eq("criado_por", criadoPor)
+      .range(from, from + size - 1);
+    if (error) throw error;
+    (data ?? []).forEach((n) => {
+      if (n.numero_nota) mapa.set(normalizeNumeroNota(n.numero_nota), n.id);
+    });
+    if (!data || data.length < size) break;
+    from += size;
+  }
+
+  let count = 0;
+  for (const p of pend) {
+    const notaId = mapa.get(normalizeNumeroNota(p.numero_nota));
+    if (!notaId) continue;
+    const { error } = await supabase
+      .from("notas_pendencias")
+      .update({
+        status: "resolvida",
+        resolvida_em: new Date().toISOString(),
+        resolvida_nota_id: notaId,
+      })
+      .eq("id", p.id);
+    if (!error) count++;
+  }
+  return count;
+}
+
+export async function justificarPendencia(id: string, motivo: string) {
+  const { error } = await supabase
+    .from("notas_pendencias")
+    .update({
+      status: "justificada",
+      motivo_justificativa: motivo,
+      resolvida_em: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) throw error;
+}
+
+export async function reabrirPendencia(id: string) {
+  const { error } = await supabase
+    .from("notas_pendencias")
+    .update({
+      status: "pendente",
+      motivo_justificativa: null,
+      resolvida_em: null,
+      resolvida_nota_id: null,
+    })
+    .eq("id", id);
+  if (error) throw error;
+}
+
+export async function excluirPendencia(id: string) {
+  const { error } = await supabase.from("notas_pendencias").delete().eq("id", id);
+  if (error) throw error;
+}

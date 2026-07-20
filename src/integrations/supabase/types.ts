@@ -703,6 +703,71 @@ export type Database = {
           },
         ]
       }
+      notas_pendencias: {
+        Row: {
+          chave_dedup: string
+          cnpj_fornecedor: string | null
+          created_at: string
+          criado_por: string
+          dados_extras: Json
+          data_emissao: string | null
+          fornecedor: string
+          id: string
+          motivo_justificativa: string | null
+          numero_nota: string
+          resolvida_em: string | null
+          resolvida_nota_id: string | null
+          serie: string | null
+          status: Database["public"]["Enums"]["nota_pendencia_status"]
+          updated_at: string
+          valor_nota: number | null
+        }
+        Insert: {
+          chave_dedup: string
+          cnpj_fornecedor?: string | null
+          created_at?: string
+          criado_por: string
+          dados_extras?: Json
+          data_emissao?: string | null
+          fornecedor: string
+          id?: string
+          motivo_justificativa?: string | null
+          numero_nota: string
+          resolvida_em?: string | null
+          resolvida_nota_id?: string | null
+          serie?: string | null
+          status?: Database["public"]["Enums"]["nota_pendencia_status"]
+          updated_at?: string
+          valor_nota?: number | null
+        }
+        Update: {
+          chave_dedup?: string
+          cnpj_fornecedor?: string | null
+          created_at?: string
+          criado_por?: string
+          dados_extras?: Json
+          data_emissao?: string | null
+          fornecedor?: string
+          id?: string
+          motivo_justificativa?: string | null
+          numero_nota?: string
+          resolvida_em?: string | null
+          resolvida_nota_id?: string | null
+          serie?: string | null
+          status?: Database["public"]["Enums"]["nota_pendencia_status"]
+          updated_at?: string
+          valor_nota?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notas_pendencias_resolvida_nota_id_fkey"
+            columns: ["resolvida_nota_id"]
+            isOneToOne: false
+            referencedRelation: "notas_fiscais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pagamentos: {
         Row: {
           canhoto_id: string | null
@@ -1069,6 +1134,7 @@ export type Database = {
         | "em_analise"
         | "aguardando_decisao"
         | "aguardando_coleta"
+      nota_pendencia_status: "pendente" | "resolvida" | "justificada"
       nota_prioridade: "baixa" | "media" | "alta" | "urgente"
       nota_status:
         | "cadastrada"
@@ -1232,6 +1298,7 @@ export const Constants = {
         "aguardando_decisao",
         "aguardando_coleta",
       ],
+      nota_pendencia_status: ["pendente", "resolvida", "justificada"],
       nota_prioridade: ["baixa", "media", "alta", "urgente"],
       nota_status: [
         "cadastrada",
