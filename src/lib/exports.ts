@@ -91,3 +91,92 @@ export function exportToPDF(notas: Nota[]) {
 
   doc.save(`notas-fiscais-${new Date().toISOString().slice(0, 10)}.pdf`);
 }
+
+import { supabase } from "@/integrations/supabase/client";
+
+const BUCKET_NOTAS = "notas-fiscais";
+
+async function blobToDataUrl(blob: Blob): Promise<string> {
+  return await new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result as string);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+/**
+ * Baixa as imagens das notas selecionadas e gera um único PDF, uma imagem por página.
+ * Retorna estatísticas do processamento.
+ */
+export async function exportNotasImagesToPDF(
+  notas: Nota[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<{ incluidas: number; ignoradasSemArquivo: number; ignoradasPDF: number; falhas: number }> {
+  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 24;
+
+  let incluidas = 0;
+  let ignoradasSemArquivo = 0;
+  let ignoradasPDF = 0;
+  let falhas = 0;
+  let first = true;
+
+  for (let i = 0; i < notas.length; i++) {
+    const n = notas[i];
+    onProgress?.(i, notas.length);
+    if (!n.arquivo_url) { ignoradasSemArquivo++; continue; }
+    const nome = (n.nome_arquivo ?? "").toLowerCase();
+    if (nome.endsWith(".pdf") || (!nome && n.arquivo_url.toLowerCase().endsWith(".pdf"))) {
+      ignoradasPDF++;
+      continue;
+    }
+    try {
+      const { data, error } = await supabase.storage.from(BUCKET_NOTAS).download(n.arquivo_url);
+      if (error || !data) throw error ?? new Error("sem dados");
+      const dataUrl = await blobToDataUrl(data);
+      const img = await loadImage(dataUrl);
+      const availW = pageW - margin * 2;
+      const availH = pageH - margin * 2 - 24;
+      const ratio = Math.min(availW / img.width, availH / img.height);
+      const w = img.width * ratio;
+      const h = img.height * ratio;
+      const x = (pageW - w) / 2;
+      const y = margin + 24 + (availH - h) / 2;
+
+      if (!first) doc.addPage();
+      first = false;
+
+      doc.setFontSize(10);
+      doc.setTextColor(60);
+      const header = `${n.fornecedor} — Nº ${n.numero_nota ?? "s/n"} — ${formatDate(n.data_emissao)}`;
+      doc.text(header, margin, margin + 12);
+
+      const fmt = dataUrl.startsWith("data:image/png") ? "PNG" : "JPEG";
+      doc.addImage(dataUrl, fmt, x, y, w, h, undefined, "FAST");
+      incluidas++;
+    } catch {
+      falhas++;
+    }
+  }
+
+  onProgress?.(notas.length, notas.length);
+
+  if (incluidas === 0) {
+    return { incluidas, ignoradasSemArquivo, ignoradasPDF, falhas };
+  }
+
+  doc.save(`notas-imagens-${new Date().toISOString().slice(0, 10)}.pdf`);
+  return { incluidas, ignoradasSemArquivo, ignoradasPDF, falhas };
+}

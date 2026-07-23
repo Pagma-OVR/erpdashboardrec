@@ -16,7 +16,9 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  FileImage,
 } from "lucide-react";
+
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -42,7 +44,8 @@ import {
   removerArquivo,
   type Nota,
 } from "@/lib/notas";
-import { exportToExcel, exportToPDF } from "@/lib/exports";
+import { exportToExcel, exportToPDF, exportNotasImagesToPDF } from "@/lib/exports";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export const Route = createFileRoute("/_authenticated/notas/")({
   head: () => ({
@@ -69,6 +72,9 @@ function NotasList() {
   const [page, setPage] = useState(1);
   const [toDelete, setToDelete] = useState<Nota | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkPdfLoading, setBulkPdfLoading] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
 
   // Debounce da busca inteligente (evita filtragem em cada tecla)
   useEffect(() => {
@@ -148,6 +154,55 @@ function NotasList() {
       await downloadArquivo(n.arquivo_url, n.nome_arquivo);
     } catch {
       toast.error("Falha ao baixar arquivo");
+    }
+  };
+
+  const toggleOne = (id: string, checked: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const allPageChecked = paginated.length > 0 && paginated.every((n) => selected.has(n.id));
+  const toggleAllPage = (checked: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      paginated.forEach((n) => {
+        if (checked) next.add(n.id);
+        else next.delete(n.id);
+      });
+      return next;
+    });
+  };
+
+  const clearSelection = () => setSelected(new Set());
+
+  const handleBulkImagesPdf = async () => {
+    const chosen = filtered.filter((n) => selected.has(n.id));
+    if (chosen.length === 0) return;
+    setBulkPdfLoading(true);
+    setBulkProgress({ done: 0, total: chosen.length });
+    try {
+      const result = await exportNotasImagesToPDF(chosen, (done, total) =>
+        setBulkProgress({ done, total }),
+      );
+      if (result.incluidas === 0) {
+        toast.error("Nenhuma imagem disponível nas notas selecionadas.");
+      } else {
+        const partes = [`${result.incluidas} imagem(ns) incluída(s)`];
+        if (result.ignoradasPDF) partes.push(`${result.ignoradasPDF} PDF ignorado(s)`);
+        if (result.ignoradasSemArquivo) partes.push(`${result.ignoradasSemArquivo} sem arquivo`);
+        if (result.falhas) partes.push(`${result.falhas} falha(s)`);
+        toast.success(`PDF gerado — ${partes.join(", ")}.`);
+      }
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Falha ao gerar PDF");
+    } finally {
+      setBulkPdfLoading(false);
+      setBulkProgress(null);
     }
   };
 
@@ -232,11 +287,40 @@ function NotasList() {
         )}
       </div>
 
+      {selected.size > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-primary/5 px-4 py-3 shadow-sm">
+          <div className="text-sm">
+            <strong>{selected.size}</strong> nota(s) selecionada(s)
+            {bulkProgress && bulkPdfLoading && (
+              <span className="ml-2 text-muted-foreground">
+                — processando {bulkProgress.done}/{bulkProgress.total}…
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="sm" onClick={handleBulkImagesPdf} disabled={bulkPdfLoading}>
+              <FileImage className="h-4 w-4 mr-1.5" />
+              {bulkPdfLoading ? "Gerando PDF…" : "Baixar imagens em PDF"}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={clearSelection} disabled={bulkPdfLoading}>
+              Limpar seleção
+            </Button>
+          </div>
+        </div>
+      )}
+
       <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
               <tr>
+                <th className="px-3 py-3 w-10">
+                  <Checkbox
+                    checked={allPageChecked}
+                    onCheckedChange={(v) => toggleAllPage(!!v)}
+                    aria-label="Selecionar todos da página"
+                  />
+                </th>
                 <th className="text-left px-4 py-3 font-semibold">Fornecedor</th>
                 <th className="text-left px-4 py-3 font-semibold">
                   <button
@@ -253,12 +337,13 @@ function NotasList() {
                 <th className="text-right px-4 py-3 font-semibold">Ações</th>
               </tr>
             </thead>
+
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">Carregando…</td></tr>
+                <tr><td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">Carregando…</td></tr>
               ) : paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-16 text-center">
+                  <td colSpan={7} className="px-4 py-16 text-center">
                     <FileText className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                     <p className="text-muted-foreground">
                       Nenhuma nota encontrada.{" "}
@@ -270,7 +355,14 @@ function NotasList() {
                 </tr>
               ) : (
                 paginated.map((n) => (
-                  <tr key={n.id} className="border-t hover:bg-accent/30 transition-colors">
+                  <tr key={n.id} className={`border-t hover:bg-accent/30 transition-colors ${selected.has(n.id) ? "bg-primary/5" : ""}`}>
+                    <td className="px-3 py-3">
+                      <Checkbox
+                        checked={selected.has(n.id)}
+                        onCheckedChange={(v) => toggleOne(n.id, !!v)}
+                        aria-label={`Selecionar nota ${n.fornecedor}`}
+                      />
+                    </td>
                     <td className="px-4 py-3 font-medium">{n.fornecedor}</td>
                     <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{formatDate(n.data_emissao)}</td>
                     <td className="px-4 py-3 text-muted-foreground max-w-xs">
