@@ -719,6 +719,7 @@ export type Database = {
           resolvida_nota_id: string | null
           serie: string | null
           status: Database["public"]["Enums"]["nota_pendencia_status"]
+          status_origem: string | null
           updated_at: string
           valor_nota: number | null
         }
@@ -737,6 +738,7 @@ export type Database = {
           resolvida_nota_id?: string | null
           serie?: string | null
           status?: Database["public"]["Enums"]["nota_pendencia_status"]
+          status_origem?: string | null
           updated_at?: string
           valor_nota?: number | null
         }
@@ -755,6 +757,7 @@ export type Database = {
           resolvida_nota_id?: string | null
           serie?: string | null
           status?: Database["public"]["Enums"]["nota_pendencia_status"]
+          status_origem?: string | null
           updated_at?: string
           valor_nota?: number | null
         }
