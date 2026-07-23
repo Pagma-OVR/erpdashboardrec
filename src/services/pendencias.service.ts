@@ -355,3 +355,115 @@ export async function excluirPendencia(id: string) {
   const { error } = await supabase.from("notas_pendencias").delete().eq("id", id);
   if (error) throw error;
 }
+
+// -----------------------------------------------------------------------
+// Parser inteligente de XLSX (Consinco/TOTVS)
+// - Detecta a linha de cabeçalho mesmo quando há títulos/metadados no topo
+// - Ignora linhas totalmente vazias
+// - Preserva colunas duplicadas gerando sufixos únicos
+// -----------------------------------------------------------------------
+
+const CABECALHOS_ESPERADOS = [
+  "numero", "nota", "nf", "nfe", "documento",
+  "fornecedor", "emitente", "razao social", "cnpj",
+  "valor", "total",
+  "emissao", "emissão", "data",
+  "status", "situacao", "situação",
+  "serie", "série",
+];
+
+/** Retorna true se a linha se parece com uma linha de cabeçalhos. */
+function pareceCabecalho(row: unknown[]): boolean {
+  const celulas = row
+    .map((c) => strip(c))
+    .filter((c) => c.length > 0 && c.length < 60);
+  if (celulas.length < 2) return false;
+  let matches = 0;
+  for (const c of celulas) {
+    if (CABECALHOS_ESPERADOS.some((h) => c === h || c.includes(h))) matches++;
+  }
+  return matches >= 2;
+}
+
+/** Gera cabeçalhos únicos (evita colisão de colunas com mesmo nome). */
+function normalizarCabecalhos(raw: unknown[]): string[] {
+  const usados = new Map<string, number>();
+  return raw.map((v, i) => {
+    let base = String(v ?? "").replace(/\s+/g, " ").trim();
+    if (!base) base = `Coluna ${i + 1}`;
+    const n = (usados.get(base) ?? 0) + 1;
+    usados.set(base, n);
+    return n === 1 ? base : `${base} (${n})`;
+  });
+}
+
+export type PlanilhaParseada = {
+  cabecalhos: string[];
+  linhas: Record<string, string>[];
+  linhaCabecalho: number; // índice (0-based) da linha detectada
+  abaUsada: string;
+};
+
+/**
+ * Lê um arquivo .xlsx/.xls e devolve as linhas já com cabeçalhos,
+ * detectando automaticamente a linha de cabeçalho mesmo quando o
+ * relatório do Consinco tem título/metadados no topo.
+ */
+export async function lerPlanilhaInteligente(file: File): Promise<PlanilhaParseada> {
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: "array", cellDates: true, cellNF: false, cellText: true });
+
+  // Escolhe a aba com mais linhas preenchidas (ignora abas vazias/summary)
+  let melhorAba = wb.SheetNames[0];
+  let melhorLinhas = 0;
+  const abas: Record<string, unknown[][]> = {};
+  for (const nome of wb.SheetNames) {
+    const sh = wb.Sheets[nome];
+    if (!sh) continue;
+    const arr = XLSX.utils.sheet_to_json<unknown[]>(sh, {
+      header: 1,
+      defval: "",
+      blankrows: false,
+      raw: false,
+    });
+    abas[nome] = arr;
+    if (arr.length > melhorLinhas) {
+      melhorLinhas = arr.length;
+      melhorAba = nome;
+    }
+  }
+
+  const arr = abas[melhorAba] ?? [];
+  if (arr.length === 0) throw new Error("Planilha vazia.");
+
+  // Procura a linha de cabeçalho nas primeiras 20 linhas
+  let idxCab = -1;
+  const limite = Math.min(arr.length, 20);
+  for (let i = 0; i < limite; i++) {
+    if (pareceCabecalho(arr[i])) {
+      idxCab = i;
+      break;
+    }
+  }
+  // Fallback: primeira linha não vazia
+  if (idxCab === -1) {
+    idxCab = arr.findIndex((r) => r.some((c) => String(c ?? "").trim() !== ""));
+    if (idxCab === -1) idxCab = 0;
+  }
+
+  const cabecalhos = normalizarCabecalhos(arr[idxCab]);
+  const linhas: Record<string, string>[] = [];
+  for (let i = idxCab + 1; i < arr.length; i++) {
+    const row = arr[i];
+    // Ignora linhas totalmente vazias
+    if (!row || row.every((c) => String(c ?? "").trim() === "")) continue;
+    const obj: Record<string, string> = {};
+    cabecalhos.forEach((h, j) => {
+      const raw = row[j];
+      obj[h] = raw == null ? "" : String(raw).trim();
+    });
+    linhas.push(obj);
+  }
+
+  return { cabecalhos, linhas, linhaCabecalho: idxCab, abaUsada: melhorAba };
+}
