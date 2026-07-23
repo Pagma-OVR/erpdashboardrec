@@ -200,15 +200,21 @@ function ValidarNotas() {
           <div className="flex items-center gap-2 text-sm font-semibold">
             <CheckCircle2 className="h-4 w-4" /> 3. Relatório
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <Kpi label="Analisadas" value={relatorio.total} />
             <Kpi label="Já cadastradas" value={relatorio.encontradas} tone="ok" />
             <Kpi label="Não cadastradas" value={relatorio.naoCadastradas.length} tone="warn" />
+            <Kpi label="Canceladas (ignoradas)" value={relatorio.canceladasIgnoradas} tone="muted" />
             <Kpi label="Pendências criadas" value={relatorio.pendenciasCriadas} tone="info" />
           </div>
           {relatorio.pendenciasExistentes > 0 && (
             <p className="text-xs text-muted-foreground">
               {relatorio.pendenciasExistentes} pendência(s) já existiam e foram mantidas.
+            </p>
+          )}
+          {relatorio.canceladasIgnoradas > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {relatorio.canceladasIgnoradas} nota(s) canceladas/denegadas na origem foram ignoradas automaticamente.
             </p>
           )}
           {relatorio.naoCadastradas.length > 0 && (
