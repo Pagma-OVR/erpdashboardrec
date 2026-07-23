@@ -69,27 +69,25 @@ function ValidarNotas() {
 
   const carregarPlanilha = async (file: File) => {
     try {
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: "array" });
-      const sheet = wb.Sheets[wb.SheetNames[0]];
-      const data = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "", raw: false });
-      if (data.length === 0) {
-        toast.error("Planilha vazia.");
+      const { cabecalhos: heads, linhas: rows, linhaCabecalho, abaUsada } = await lerPlanilhaInteligente(file);
+      if (rows.length === 0) {
+        toast.error("Planilha sem linhas de dados após o cabeçalho.");
         return;
       }
-      const heads = Object.keys(data[0]);
-      const rows = data.map((r) => {
-        const o: Record<string, string> = {};
-        heads.forEach((h) => (o[h] = String(r[h] ?? "").trim()));
-        return o;
-      });
       setCabecalhos(heads);
       setLinhas(rows);
       setMapa(mapearColunas(heads));
       setRelatorio(null);
-      toast.success(`${rows.length} linhas carregadas.`);
+      toast.success(
+        `${rows.length} linhas carregadas — aba "${abaUsada}", cabeçalho na linha ${linhaCabecalho + 1}.`,
+      );
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erro ao ler planilha.");
+      console.error("Falha ao ler planilha:", e);
+      toast.error(
+        e instanceof Error
+          ? `Erro ao ler planilha: ${e.message}`
+          : "Erro ao ler planilha. Verifique se é um .xlsx válido.",
+      );
     }
   };
 
