@@ -157,6 +157,55 @@ function NotasList() {
     }
   };
 
+  const toggleOne = (id: string, checked: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const allPageChecked = paginated.length > 0 && paginated.every((n) => selected.has(n.id));
+  const toggleAllPage = (checked: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      paginated.forEach((n) => {
+        if (checked) next.add(n.id);
+        else next.delete(n.id);
+      });
+      return next;
+    });
+  };
+
+  const clearSelection = () => setSelected(new Set());
+
+  const handleBulkImagesPdf = async () => {
+    const chosen = filtered.filter((n) => selected.has(n.id));
+    if (chosen.length === 0) return;
+    setBulkPdfLoading(true);
+    setBulkProgress({ done: 0, total: chosen.length });
+    try {
+      const result = await exportNotasImagesToPDF(chosen, (done, total) =>
+        setBulkProgress({ done, total }),
+      );
+      if (result.incluidas === 0) {
+        toast.error("Nenhuma imagem disponível nas notas selecionadas.");
+      } else {
+        const partes = [`${result.incluidas} imagem(ns) incluída(s)`];
+        if (result.ignoradasPDF) partes.push(`${result.ignoradasPDF} PDF ignorado(s)`);
+        if (result.ignoradasSemArquivo) partes.push(`${result.ignoradasSemArquivo} sem arquivo`);
+        if (result.falhas) partes.push(`${result.falhas} falha(s)`);
+        toast.success(`PDF gerado — ${partes.join(", ")}.`);
+      }
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Falha ao gerar PDF");
+    } finally {
+      setBulkPdfLoading(false);
+      setBulkProgress(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:justify-between">
