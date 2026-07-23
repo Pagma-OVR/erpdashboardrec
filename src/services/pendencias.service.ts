@@ -63,12 +63,13 @@ export function chaveDedup(n: Pick<NotaImportada, "numero_nota" | "cnpj_forneced
 // -----------------------------------------------------------------------
 
 const SINONIMOS: Record<keyof NotaImportada, string[]> = {
-  numero_nota: ["numero", "numero nota", "nota", "nf", "nfe", "numero nf", "num nota", "no nota", "n nota"],
-  serie: ["serie", "série"],
-  fornecedor: ["fornecedor", "razao social", "razão social", "nome fornecedor", "fabricante", "emitente"],
-  cnpj_fornecedor: ["cnpj", "cnpj fornecedor", "cnpj emitente", "documento"],
-  valor_nota: ["valor", "valor nota", "valor total", "total nota", "vlr", "vlr total"],
-  data_emissao: ["emissao", "emissão", "data emissao", "data emissão", "dt emissao", "data"],
+  numero_nota: ["numero", "numero nota", "nota", "nf", "nfe", "numero nf", "num nota", "no nota", "n nota", "num doc", "numero documento", "documento"],
+  serie: ["serie", "série", "ser"],
+  fornecedor: ["fornecedor", "razao social", "razão social", "nome fornecedor", "fabricante", "emitente", "nome emitente"],
+  cnpj_fornecedor: ["cnpj", "cnpj fornecedor", "cnpj emitente", "cnpj/cpf", "cnpj cpf"],
+  valor_nota: ["valor", "valor nota", "valor total", "total nota", "vlr", "vlr total", "vl total", "valor liquido", "valor bruto"],
+  data_emissao: ["emissao", "emissão", "data emissao", "data emissão", "dt emissao", "dt emissão", "data"],
+  status_origem: ["status", "situacao", "situação", "sit", "status nfe", "situacao nfe", "situação nfe", "status nota"],
   dados_extras: [],
 };
 
