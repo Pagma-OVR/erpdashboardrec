@@ -140,6 +140,7 @@ export function converterParaImportadas(
       cnpj_fornecedor: mapa.cnpj_fornecedor ? onlyDigits(linha[mapa.cnpj_fornecedor]) || null : null,
       valor_nota: valor,
       data_emissao: data,
+      status_origem: mapa.status_origem ? normalizeStatusOrigem(linha[mapa.status_origem]) : null,
       dados_extras: extras,
     });
   }
