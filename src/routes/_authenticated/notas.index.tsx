@@ -287,11 +287,40 @@ function NotasList() {
         )}
       </div>
 
+      {selected.size > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-primary/5 px-4 py-3 shadow-sm">
+          <div className="text-sm">
+            <strong>{selected.size}</strong> nota(s) selecionada(s)
+            {bulkProgress && bulkPdfLoading && (
+              <span className="ml-2 text-muted-foreground">
+                — processando {bulkProgress.done}/{bulkProgress.total}…
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="sm" onClick={handleBulkImagesPdf} disabled={bulkPdfLoading}>
+              <FileImage className="h-4 w-4 mr-1.5" />
+              {bulkPdfLoading ? "Gerando PDF…" : "Baixar imagens em PDF"}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={clearSelection} disabled={bulkPdfLoading}>
+              Limpar seleção
+            </Button>
+          </div>
+        </div>
+      )}
+
       <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
               <tr>
+                <th className="px-3 py-3 w-10">
+                  <Checkbox
+                    checked={allPageChecked}
+                    onCheckedChange={(v) => toggleAllPage(!!v)}
+                    aria-label="Selecionar todos da página"
+                  />
+                </th>
                 <th className="text-left px-4 py-3 font-semibold">Fornecedor</th>
                 <th className="text-left px-4 py-3 font-semibold">
                   <button
@@ -308,6 +337,7 @@ function NotasList() {
                 <th className="text-right px-4 py-3 font-semibold">Ações</th>
               </tr>
             </thead>
+
             <tbody>
               {isLoading ? (
                 <tr><td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">Carregando…</td></tr>
