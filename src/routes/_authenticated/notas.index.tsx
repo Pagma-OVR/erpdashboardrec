@@ -44,7 +44,8 @@ import {
   removerArquivo,
   type Nota,
 } from "@/lib/notas";
-import { exportToExcel, exportToPDF } from "@/lib/exports";
+import { exportToExcel, exportToPDF, exportNotasImagesToPDF } from "@/lib/exports";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export const Route = createFileRoute("/_authenticated/notas/")({
   head: () => ({
