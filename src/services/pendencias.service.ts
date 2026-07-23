@@ -169,6 +169,7 @@ export type RelatorioValidacao = {
   naoCadastradas: NotaImportada[];
   pendenciasCriadas: number;
   pendenciasExistentes: number;
+  canceladasIgnoradas: number;
 };
 
 export async function validarECriarPendencias(
@@ -177,7 +178,18 @@ export async function validarECriarPendencias(
 ): Promise<RelatorioValidacao> {
   const total = notas.length;
   if (total === 0)
-    return { total: 0, encontradas: 0, naoCadastradas: [], pendenciasCriadas: 0, pendenciasExistentes: 0 };
+    return { total: 0, encontradas: 0, naoCadastradas: [], pendenciasCriadas: 0, pendenciasExistentes: 0, canceladasIgnoradas: 0 };
+
+  // Notas canceladas na origem não geram pendência
+  const ativas: NotaImportada[] = [];
+  let canceladasIgnoradas = 0;
+  for (const n of notas) {
+    if (n.status_origem === "cancelada" || n.status_origem === "denegada" || n.status_origem === "inutilizada") {
+      canceladasIgnoradas++;
+      continue;
+    }
+    ativas.push(n);
+  }
 
   // Busca todas notas do usuário (número normalizado) — paginação
   const existentes = new Set<string>();
@@ -198,13 +210,15 @@ export async function validarECriarPendencias(
   }
 
   const naoCadastradas: NotaImportada[] = [];
-  for (const n of notas) {
+  for (const n of ativas) {
     if (existentes.has(normalizeNumeroNota(n.numero_nota))) continue;
     naoCadastradas.push(n);
   }
 
+  const encontradas = ativas.length - naoCadastradas.length;
+
   if (naoCadastradas.length === 0)
-    return { total, encontradas: total, naoCadastradas: [], pendenciasCriadas: 0, pendenciasExistentes: 0 };
+    return { total, encontradas, naoCadastradas: [], pendenciasCriadas: 0, pendenciasExistentes: 0, canceladasIgnoradas };
 
   // Busca chaves já existentes de pendencias
   const chaves = naoCadastradas.map((n) => chaveDedup(n));
@@ -232,6 +246,7 @@ export async function validarECriarPendencias(
       cnpj_fornecedor: n.cnpj_fornecedor ?? null,
       valor_nota: n.valor_nota ?? null,
       data_emissao: n.data_emissao ?? null,
+      status_origem: n.status_origem ?? null,
       dados_extras: (n.dados_extras ?? {}) as never,
       chave_dedup: k,
     });
@@ -245,10 +260,11 @@ export async function validarECriarPendencias(
 
   return {
     total,
-    encontradas: total - naoCadastradas.length,
+    encontradas,
     naoCadastradas,
     pendenciasCriadas: novos.length,
     pendenciasExistentes: existentesCount,
+    canceladasIgnoradas,
   };
 }
 
