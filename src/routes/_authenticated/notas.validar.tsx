@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/notas/validar")({
   component: ValidarNotas,
 });
 
-type Campo = "numero_nota" | "serie" | "fornecedor" | "cnpj_fornecedor" | "valor_nota" | "data_emissao";
+type Campo = "numero_nota" | "serie" | "fornecedor" | "cnpj_fornecedor" | "valor_nota" | "data_emissao" | "status_origem";
 const CAMPO_LABEL: Record<Campo, string> = {
   numero_nota: "Número da nota *",
   serie: "Série",
@@ -32,6 +32,7 @@ const CAMPO_LABEL: Record<Campo, string> = {
   cnpj_fornecedor: "CNPJ do fornecedor",
   valor_nota: "Valor da nota",
   data_emissao: "Data de emissão",
+  status_origem: "Status (Consinco)",
 };
 
 function ValidarNotas() {
