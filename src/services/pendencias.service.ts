@@ -10,8 +10,26 @@ export type NotaImportada = {
   cnpj_fornecedor?: string | null;
   valor_nota?: number | null;
   data_emissao?: string | null;
+  status_origem?: string | null;
   dados_extras?: Record<string, unknown>;
 };
+
+/** Normaliza o status vindo do Consinco/TOTVS. */
+export function normalizeStatusOrigem(v: unknown): string | null {
+  const s = String(v ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+  if (!s) return null;
+  if (/(cancel)/.test(s)) return "cancelada";
+  if (/(autoriz|aprov|liber|efetiv|conclu)/.test(s)) return "autorizada";
+  if (/(denegad|rejeit)/.test(s)) return "denegada";
+  if (/(inutil)/.test(s)) return "inutilizada";
+  if (/(pend|process|aguard)/.test(s)) return "pendente";
+  return s.slice(0, 40);
+}
+
 
 // -----------------------------------------------------------------------
 // Normalização / parsing
