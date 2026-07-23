@@ -264,7 +264,7 @@ function ValidarNotas() {
   );
 }
 
-function Kpi({ label, value, tone }: { label: string; value: number; tone?: "ok" | "warn" | "info" }) {
+function Kpi({ label, value, tone }: { label: string; value: number; tone?: "ok" | "warn" | "info" | "muted" }) {
   const cls =
     tone === "ok"
       ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
