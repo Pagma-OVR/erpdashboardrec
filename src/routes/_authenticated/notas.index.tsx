@@ -340,10 +340,10 @@ function NotasList() {
 
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">Carregando…</td></tr>
+                <tr><td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">Carregando…</td></tr>
               ) : paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-16 text-center">
+                  <td colSpan={7} className="px-4 py-16 text-center">
                     <FileText className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                     <p className="text-muted-foreground">
                       Nenhuma nota encontrada.{" "}
@@ -355,7 +355,14 @@ function NotasList() {
                 </tr>
               ) : (
                 paginated.map((n) => (
-                  <tr key={n.id} className="border-t hover:bg-accent/30 transition-colors">
+                  <tr key={n.id} className={`border-t hover:bg-accent/30 transition-colors ${selected.has(n.id) ? "bg-primary/5" : ""}`}>
+                    <td className="px-3 py-3">
+                      <Checkbox
+                        checked={selected.has(n.id)}
+                        onCheckedChange={(v) => toggleOne(n.id, !!v)}
+                        aria-label={`Selecionar nota ${n.fornecedor}`}
+                      />
+                    </td>
                     <td className="px-4 py-3 font-medium">{n.fornecedor}</td>
                     <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{formatDate(n.data_emissao)}</td>
                     <td className="px-4 py-3 text-muted-foreground max-w-xs">
