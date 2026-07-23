@@ -1,3 +1,4 @@
+import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 
@@ -10,8 +11,26 @@ export type NotaImportada = {
   cnpj_fornecedor?: string | null;
   valor_nota?: number | null;
   data_emissao?: string | null;
+  status_origem?: string | null;
   dados_extras?: Record<string, unknown>;
 };
+
+/** Normaliza o status vindo do Consinco/TOTVS. */
+export function normalizeStatusOrigem(v: unknown): string | null {
+  const s = String(v ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+  if (!s) return null;
+  if (/(cancel)/.test(s)) return "cancelada";
+  if (/(autoriz|aprov|liber|efetiv|conclu)/.test(s)) return "autorizada";
+  if (/(denegad|rejeit)/.test(s)) return "denegada";
+  if (/(inutil)/.test(s)) return "inutilizada";
+  if (/(pend|process|aguard)/.test(s)) return "pendente";
+  return s.slice(0, 40);
+}
+
 
 // -----------------------------------------------------------------------
 // Normalização / parsing
@@ -45,12 +64,13 @@ export function chaveDedup(n: Pick<NotaImportada, "numero_nota" | "cnpj_forneced
 // -----------------------------------------------------------------------
 
 const SINONIMOS: Record<keyof NotaImportada, string[]> = {
-  numero_nota: ["numero", "numero nota", "nota", "nf", "nfe", "numero nf", "num nota", "no nota", "n nota"],
-  serie: ["serie", "série"],
-  fornecedor: ["fornecedor", "razao social", "razão social", "nome fornecedor", "fabricante", "emitente"],
-  cnpj_fornecedor: ["cnpj", "cnpj fornecedor", "cnpj emitente", "documento"],
-  valor_nota: ["valor", "valor nota", "valor total", "total nota", "vlr", "vlr total"],
-  data_emissao: ["emissao", "emissão", "data emissao", "data emissão", "dt emissao", "data"],
+  numero_nota: ["numero", "numero nota", "nota", "nf", "nfe", "numero nf", "num nota", "no nota", "n nota", "num doc", "numero documento", "documento"],
+  serie: ["serie", "série", "ser"],
+  fornecedor: ["fornecedor", "razao social", "razão social", "nome fornecedor", "fabricante", "emitente", "nome emitente"],
+  cnpj_fornecedor: ["cnpj", "cnpj fornecedor", "cnpj emitente", "cnpj/cpf", "cnpj cpf"],
+  valor_nota: ["valor", "valor nota", "valor total", "total nota", "vlr", "vlr total", "vl total", "valor liquido", "valor bruto"],
+  data_emissao: ["emissao", "emissão", "data emissao", "data emissão", "dt emissao", "dt emissão", "data"],
+  status_origem: ["status", "situacao", "situação", "sit", "status nfe", "situacao nfe", "situação nfe", "status nota"],
   dados_extras: [],
 };
 
@@ -121,6 +141,7 @@ export function converterParaImportadas(
       cnpj_fornecedor: mapa.cnpj_fornecedor ? onlyDigits(linha[mapa.cnpj_fornecedor]) || null : null,
       valor_nota: valor,
       data_emissao: data,
+      status_origem: mapa.status_origem ? normalizeStatusOrigem(linha[mapa.status_origem]) : null,
       dados_extras: extras,
     });
   }
@@ -149,6 +170,7 @@ export type RelatorioValidacao = {
   naoCadastradas: NotaImportada[];
   pendenciasCriadas: number;
   pendenciasExistentes: number;
+  canceladasIgnoradas: number;
 };
 
 export async function validarECriarPendencias(
@@ -157,7 +179,18 @@ export async function validarECriarPendencias(
 ): Promise<RelatorioValidacao> {
   const total = notas.length;
   if (total === 0)
-    return { total: 0, encontradas: 0, naoCadastradas: [], pendenciasCriadas: 0, pendenciasExistentes: 0 };
+    return { total: 0, encontradas: 0, naoCadastradas: [], pendenciasCriadas: 0, pendenciasExistentes: 0, canceladasIgnoradas: 0 };
+
+  // Notas canceladas na origem não geram pendência
+  const ativas: NotaImportada[] = [];
+  let canceladasIgnoradas = 0;
+  for (const n of notas) {
+    if (n.status_origem === "cancelada" || n.status_origem === "denegada" || n.status_origem === "inutilizada") {
+      canceladasIgnoradas++;
+      continue;
+    }
+    ativas.push(n);
+  }
 
   // Busca todas notas do usuário (número normalizado) — paginação
   const existentes = new Set<string>();
@@ -178,13 +211,15 @@ export async function validarECriarPendencias(
   }
 
   const naoCadastradas: NotaImportada[] = [];
-  for (const n of notas) {
+  for (const n of ativas) {
     if (existentes.has(normalizeNumeroNota(n.numero_nota))) continue;
     naoCadastradas.push(n);
   }
 
+  const encontradas = ativas.length - naoCadastradas.length;
+
   if (naoCadastradas.length === 0)
-    return { total, encontradas: total, naoCadastradas: [], pendenciasCriadas: 0, pendenciasExistentes: 0 };
+    return { total, encontradas, naoCadastradas: [], pendenciasCriadas: 0, pendenciasExistentes: 0, canceladasIgnoradas };
 
   // Busca chaves já existentes de pendencias
   const chaves = naoCadastradas.map((n) => chaveDedup(n));
@@ -212,6 +247,7 @@ export async function validarECriarPendencias(
       cnpj_fornecedor: n.cnpj_fornecedor ?? null,
       valor_nota: n.valor_nota ?? null,
       data_emissao: n.data_emissao ?? null,
+      status_origem: n.status_origem ?? null,
       dados_extras: (n.dados_extras ?? {}) as never,
       chave_dedup: k,
     });
@@ -225,10 +261,11 @@ export async function validarECriarPendencias(
 
   return {
     total,
-    encontradas: total - naoCadastradas.length,
+    encontradas,
     naoCadastradas,
     pendenciasCriadas: novos.length,
     pendenciasExistentes: existentesCount,
+    canceladasIgnoradas,
   };
 }
 
@@ -317,4 +354,116 @@ export async function reabrirPendencia(id: string) {
 export async function excluirPendencia(id: string) {
   const { error } = await supabase.from("notas_pendencias").delete().eq("id", id);
   if (error) throw error;
+}
+
+// -----------------------------------------------------------------------
+// Parser inteligente de XLSX (Consinco/TOTVS)
+// - Detecta a linha de cabeçalho mesmo quando há títulos/metadados no topo
+// - Ignora linhas totalmente vazias
+// - Preserva colunas duplicadas gerando sufixos únicos
+// -----------------------------------------------------------------------
+
+const CABECALHOS_ESPERADOS = [
+  "numero", "nota", "nf", "nfe", "documento",
+  "fornecedor", "emitente", "razao social", "cnpj",
+  "valor", "total",
+  "emissao", "emissão", "data",
+  "status", "situacao", "situação",
+  "serie", "série",
+];
+
+/** Retorna true se a linha se parece com uma linha de cabeçalhos. */
+function pareceCabecalho(row: unknown[]): boolean {
+  const celulas = row
+    .map((c) => strip(c))
+    .filter((c) => c.length > 0 && c.length < 60);
+  if (celulas.length < 2) return false;
+  let matches = 0;
+  for (const c of celulas) {
+    if (CABECALHOS_ESPERADOS.some((h) => c === h || c.includes(h))) matches++;
+  }
+  return matches >= 2;
+}
+
+/** Gera cabeçalhos únicos (evita colisão de colunas com mesmo nome). */
+function normalizarCabecalhos(raw: unknown[]): string[] {
+  const usados = new Map<string, number>();
+  return raw.map((v, i) => {
+    let base = String(v ?? "").replace(/\s+/g, " ").trim();
+    if (!base) base = `Coluna ${i + 1}`;
+    const n = (usados.get(base) ?? 0) + 1;
+    usados.set(base, n);
+    return n === 1 ? base : `${base} (${n})`;
+  });
+}
+
+export type PlanilhaParseada = {
+  cabecalhos: string[];
+  linhas: Record<string, string>[];
+  linhaCabecalho: number; // índice (0-based) da linha detectada
+  abaUsada: string;
+};
+
+/**
+ * Lê um arquivo .xlsx/.xls e devolve as linhas já com cabeçalhos,
+ * detectando automaticamente a linha de cabeçalho mesmo quando o
+ * relatório do Consinco tem título/metadados no topo.
+ */
+export async function lerPlanilhaInteligente(file: File): Promise<PlanilhaParseada> {
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: "array", cellDates: true, cellNF: false, cellText: true });
+
+  // Escolhe a aba com mais linhas preenchidas (ignora abas vazias/summary)
+  let melhorAba = wb.SheetNames[0];
+  let melhorLinhas = 0;
+  const abas: Record<string, unknown[][]> = {};
+  for (const nome of wb.SheetNames) {
+    const sh = wb.Sheets[nome];
+    if (!sh) continue;
+    const arr = XLSX.utils.sheet_to_json<unknown[]>(sh, {
+      header: 1,
+      defval: "",
+      blankrows: false,
+      raw: false,
+    });
+    abas[nome] = arr;
+    if (arr.length > melhorLinhas) {
+      melhorLinhas = arr.length;
+      melhorAba = nome;
+    }
+  }
+
+  const arr = abas[melhorAba] ?? [];
+  if (arr.length === 0) throw new Error("Planilha vazia.");
+
+  // Procura a linha de cabeçalho nas primeiras 20 linhas
+  let idxCab = -1;
+  const limite = Math.min(arr.length, 20);
+  for (let i = 0; i < limite; i++) {
+    if (pareceCabecalho(arr[i])) {
+      idxCab = i;
+      break;
+    }
+  }
+  // Fallback: primeira linha não vazia
+  if (idxCab === -1) {
+    idxCab = arr.findIndex((r) => r.some((c) => String(c ?? "").trim() !== ""));
+    if (idxCab === -1) idxCab = 0;
+  }
+
+  const cabecalhos = normalizarCabecalhos(arr[idxCab]);
+  const linhas: Record<string, string>[] = [];
+  for (let i = idxCab + 1; i < arr.length; i++) {
+    const row = arr[i];
+    // Ignora linhas totalmente vazias
+    if (!row || row.every((c) => String(c ?? "").trim() === "")) continue;
+    const obj: Record<string, string> = {};
+    cabecalhos.forEach((h, j) => {
+      const raw = row[j];
+      obj[h] = raw == null ? "" : String(raw).trim();
+    });
+    linhas.push(obj);
+  }
+
+  return { cabecalhos, linhas, linhaCabecalho: idxCab, abaUsada: melhorAba };
 }

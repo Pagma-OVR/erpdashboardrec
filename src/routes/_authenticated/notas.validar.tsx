@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, ClipboardPaste, FileSpreadsheet, CheckCircle2, AlertTriangle, ListChecks } from "lucide-react";
-import * as XLSX from "xlsx";
+
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import {
   converterParaImportadas,
+  lerPlanilhaInteligente,
   mapearColunas,
   parseColagem,
   validarECriarPendencias,
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/notas/validar")({
   component: ValidarNotas,
 });
 
-type Campo = "numero_nota" | "serie" | "fornecedor" | "cnpj_fornecedor" | "valor_nota" | "data_emissao";
+type Campo = "numero_nota" | "serie" | "fornecedor" | "cnpj_fornecedor" | "valor_nota" | "data_emissao" | "status_origem";
 const CAMPO_LABEL: Record<Campo, string> = {
   numero_nota: "Número da nota *",
   serie: "Série",
@@ -31,6 +32,7 @@ const CAMPO_LABEL: Record<Campo, string> = {
   cnpj_fornecedor: "CNPJ do fornecedor",
   valor_nota: "Valor da nota",
   data_emissao: "Data de emissão",
+  status_origem: "Status (Consinco)",
 };
 
 function ValidarNotas() {
@@ -67,27 +69,25 @@ function ValidarNotas() {
 
   const carregarPlanilha = async (file: File) => {
     try {
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: "array" });
-      const sheet = wb.Sheets[wb.SheetNames[0]];
-      const data = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "", raw: false });
-      if (data.length === 0) {
-        toast.error("Planilha vazia.");
+      const { cabecalhos: heads, linhas: rows, linhaCabecalho, abaUsada } = await lerPlanilhaInteligente(file);
+      if (rows.length === 0) {
+        toast.error("Planilha sem linhas de dados após o cabeçalho.");
         return;
       }
-      const heads = Object.keys(data[0]);
-      const rows = data.map((r) => {
-        const o: Record<string, string> = {};
-        heads.forEach((h) => (o[h] = String(r[h] ?? "").trim()));
-        return o;
-      });
       setCabecalhos(heads);
       setLinhas(rows);
       setMapa(mapearColunas(heads));
       setRelatorio(null);
-      toast.success(`${rows.length} linhas carregadas.`);
+      toast.success(
+        `${rows.length} linhas carregadas — aba "${abaUsada}", cabeçalho na linha ${linhaCabecalho + 1}.`,
+      );
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erro ao ler planilha.");
+      console.error("Falha ao ler planilha:", e);
+      toast.error(
+        e instanceof Error
+          ? `Erro ao ler planilha: ${e.message}`
+          : "Erro ao ler planilha. Verifique se é um .xlsx válido.",
+      );
     }
   };
 
@@ -141,7 +141,7 @@ function ValidarNotas() {
             <input
               ref={inputRef}
               type="file"
-              accept=".xlsx,.xls"
+              accept=".xlsx,.xls,.xlsm,.xlsb,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
@@ -200,15 +200,21 @@ function ValidarNotas() {
           <div className="flex items-center gap-2 text-sm font-semibold">
             <CheckCircle2 className="h-4 w-4" /> 3. Relatório
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <Kpi label="Analisadas" value={relatorio.total} />
             <Kpi label="Já cadastradas" value={relatorio.encontradas} tone="ok" />
             <Kpi label="Não cadastradas" value={relatorio.naoCadastradas.length} tone="warn" />
+            <Kpi label="Canceladas (ignoradas)" value={relatorio.canceladasIgnoradas} tone="muted" />
             <Kpi label="Pendências criadas" value={relatorio.pendenciasCriadas} tone="info" />
           </div>
           {relatorio.pendenciasExistentes > 0 && (
             <p className="text-xs text-muted-foreground">
               {relatorio.pendenciasExistentes} pendência(s) já existiam e foram mantidas.
+            </p>
+          )}
+          {relatorio.canceladasIgnoradas > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {relatorio.canceladasIgnoradas} nota(s) canceladas/denegadas na origem foram ignoradas automaticamente.
             </p>
           )}
           {relatorio.naoCadastradas.length > 0 && (
@@ -258,7 +264,7 @@ function ValidarNotas() {
   );
 }
 
-function Kpi({ label, value, tone }: { label: string; value: number; tone?: "ok" | "warn" | "info" }) {
+function Kpi({ label, value, tone }: { label: string; value: number; tone?: "ok" | "warn" | "info" | "muted" }) {
   const cls =
     tone === "ok"
       ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
