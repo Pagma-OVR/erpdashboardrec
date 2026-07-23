@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, ClipboardPaste, FileSpreadsheet, CheckCircle2, AlertTriangle, ListChecks } from "lucide-react";
-import * as XLSX from "xlsx";
+
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
