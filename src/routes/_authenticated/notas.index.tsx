@@ -72,6 +72,9 @@ function NotasList() {
   const [page, setPage] = useState(1);
   const [toDelete, setToDelete] = useState<Nota | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkPdfLoading, setBulkPdfLoading] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
 
   // Debounce da busca inteligente (evita filtragem em cada tecla)
   useEffect(() => {
