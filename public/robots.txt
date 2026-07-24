@@ -3,3 +3,10 @@ Allow: /
 Disallow: /auth
 Disallow: /dashboard
 Disallow: /notas
+Disallow: /avarias
+Disallow: /paletes
+Disallow: /catalogo
+Disallow: /canhotos
+Disallow: /perfil
+
+Sitemap: https://erp979mambo.lovable.app/sitemap.xml

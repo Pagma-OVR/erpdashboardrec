@@ -79,26 +79,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "NotaFiscal — Gestão de Devoluções" },
+      { title: "NotaFiscal — Gestão de Devoluções e Avarias" },
       {
         name: "description",
         content:
-          "Sistema para armazenar, organizar e consultar notas fiscais digitalizadas de devolução com dashboard, filtros e exportação.",
+          "Plataforma para organizar notas fiscais de devolução, gerenciar paletes de expedição, controlar avarias e validar recebimentos do Consinco em um só lugar.",
       },
       { name: "author", content: "NotaFiscal" },
-      { property: "og:title", content: "NotaFiscal — Gestão de Devoluções" },
+      { property: "og:site_name", content: "NotaFiscal" },
+      { property: "og:title", content: "NotaFiscal — Gestão de Devoluções e Avarias" },
       {
         property: "og:description",
-        content: "Organize suas notas fiscais de devolução em um só lugar.",
+        content:
+          "Plataforma para organizar notas fiscais de devolução, gerenciar paletes de expedição e controlar avarias.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "NotaFiscal — Gestão de Devoluções" },
-      { name: "description", content: "Web app for managing digitized return invoices." },
-      { property: "og:description", content: "Web app for managing digitized return invoices." },
-      { name: "twitter:description", content: "Web app for managing digitized return invoices." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/a88ffc18-79ee-4924-b525-d0579e0a1df4/id-preview-72c9f06f--edc9684f-fa72-45a7-a20f-8bf96a3660ba.lovable.app-1782993697724.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/a88ffc18-79ee-4924-b525-d0579e0a1df4/id-preview-72c9f06f--edc9684f-fa72-45a7-a20f-8bf96a3660ba.lovable.app-1782993697724.png" },
+      { name: "twitter:title", content: "NotaFiscal — Gestão de Devoluções e Avarias" },
+      {
+        name: "twitter:description",
+        content:
+          "Plataforma para organizar notas fiscais de devolução, gerenciar paletes de expedição e controlar avarias.",
+      },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

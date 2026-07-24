@@ -225,7 +225,7 @@ function NotaView() {
               ) : !signedUrl ? (
                 <p className="text-sm text-muted-foreground p-8">Carregando pré-visualização…</p>
               ) : isImagePath(nota.nome_arquivo) ? (
-                <img src={signedUrl} alt={nota.nome_arquivo ?? "Nota"} className="max-h-[70vh] max-w-full object-contain" />
+                <img src={signedUrl} alt={`Visualização da nota fiscal ${nota.numero_nota ?? nota.nome_arquivo ?? ""}`.trim()} className="max-h-[70vh] max-w-full object-contain" />
               ) : (
                 <iframe src={signedUrl} title="Pré-visualização" className="w-full h-[70vh] bg-white" />
               )}
