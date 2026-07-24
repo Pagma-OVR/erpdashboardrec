@@ -1,0 +1,10 @@
+# NotaFiscal
+
+> Plataforma para organizar notas fiscais de devolução, gerenciar paletes de expedição, controlar avarias e validar recebimentos do Consinco.
+
+NotaFiscal é um sistema interno de gestão para centros de distribuição. A maioria das rotas exige autenticação e não está listada aqui.
+
+## Pages
+
+- [Início](/): Entrada da aplicação (redireciona para o painel após login).
+- [Entrar](/auth): Tela de autenticação.
