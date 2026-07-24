@@ -434,6 +434,7 @@ function CanhotosPage() {
                           variant="ghost"
                           onClick={() => toggleStatus(c)}
                           title={c.status === "pendente" ? "Marcar resolvido" : "Reabrir"}
+                          aria-label={c.status === "pendente" ? "Marcar canhoto como resolvido" : "Reabrir canhoto"}
                         >
                           {c.status === "pendente" ? (
                             <CheckCircle2 className="h-4 w-4" />
@@ -441,7 +442,7 @@ function CanhotosPage() {
                             <X className="h-4 w-4" />
                           )}
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => openEdit(c)}>
+                        <Button size="sm" variant="ghost" onClick={() => openEdit(c)} aria-label="Editar canhoto">
                           <Pencil className="h-4 w-4" />
                         </Button>
                         <Button
@@ -449,6 +450,7 @@ function CanhotosPage() {
                           variant="ghost"
                           onClick={() => setDeleteId(c.id)}
                           className="text-destructive hover:text-destructive"
+                          aria-label="Excluir canhoto"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
