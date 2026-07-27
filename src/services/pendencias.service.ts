@@ -221,15 +221,20 @@ export async function validarECriarPendencias(
   if (naoCadastradas.length === 0)
     return { total, encontradas, naoCadastradas: [], pendenciasCriadas: 0, pendenciasExistentes: 0, canceladasIgnoradas };
 
-  // Busca chaves já existentes de pendencias
+  // Busca chaves já existentes de pendencias (em blocos p/ evitar URL grande)
   const chaves = naoCadastradas.map((n) => chaveDedup(n));
-  const { data: existPend, error: errPend } = await supabase
-    .from("notas_pendencias")
-    .select("chave_dedup")
-    .eq("criado_por", criadoPor)
-    .in("chave_dedup", chaves);
-  if (errPend) throw errPend;
-  const chavesExist = new Set((existPend ?? []).map((p) => p.chave_dedup));
+  const chavesExist = new Set<string>();
+  const IN_CHUNK = 200;
+  for (let i = 0; i < chaves.length; i += IN_CHUNK) {
+    const bloco = chaves.slice(i, i + IN_CHUNK);
+    const { data: existPend, error: errPend } = await supabase
+      .from("notas_pendencias")
+      .select("chave_dedup")
+      .eq("criado_por", criadoPor)
+      .in("chave_dedup", bloco);
+    if (errPend) throw new Error(`Falha ao consultar pendências existentes: ${errPend.message}`);
+    (existPend ?? []).forEach((p) => chavesExist.add(p.chave_dedup));
+  }
 
   const novos: TablesInsert<"notas_pendencias">[] = [];
   let existentesCount = 0;
