@@ -39,7 +39,7 @@ function ValidarNotas() {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const [texto, setTexto] = useState("");
-  const [linhas, setLinhas] = useState<Record<string, string>[]>([]);
+  const [linhas, setLinhas] = useState<Record<string, unknown>[]>([]);
   const [cabecalhos, setCabecalhos] = useState<string[]>([]);
   const [mapa, setMapa] = useState<Partial<Record<Campo, string>>>({});
   const [processando, setProcessando] = useState(false);
@@ -106,7 +106,8 @@ function ValidarNotas() {
         `${rel.encontradas}/${rel.total} já cadastradas. ${rel.pendenciasCriadas} pendências criadas.`,
       );
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erro ao validar.");
+      console.error("Falha ao validar notas:", e);
+      toast.error(e instanceof Error ? e.message : "Erro ao validar. Verifique o console para detalhes.");
     } finally {
       setProcessando(false);
     }
