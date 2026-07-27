@@ -254,17 +254,26 @@ export async function validarECriarPendencias(
     chavesExist.add(k);
   }
 
+  let inseridos = 0;
   if (novos.length > 0) {
-    const { error } = await supabase.from("notas_pendencias").insert(novos);
-    if (error) throw error;
+    const CHUNK = 300;
+    for (let i = 0; i < novos.length; i += CHUNK) {
+      const bloco = novos.slice(i, i + CHUNK);
+      const { data, error } = await supabase
+        .from("notas_pendencias")
+        .upsert(bloco, { onConflict: "criado_por,chave_dedup", ignoreDuplicates: true })
+        .select("id");
+      if (error) throw new Error(`Falha ao gravar pendências: ${error.message}`);
+      inseridos += data?.length ?? 0;
+    }
   }
 
   return {
     total,
     encontradas,
     naoCadastradas,
-    pendenciasCriadas: novos.length,
-    pendenciasExistentes: existentesCount,
+    pendenciasCriadas: inseridos,
+    pendenciasExistentes: existentesCount + (novos.length - inseridos),
     canceladasIgnoradas,
   };
 }
