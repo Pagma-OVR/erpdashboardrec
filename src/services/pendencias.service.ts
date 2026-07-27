@@ -115,7 +115,7 @@ export function mapearColunas(cabecalhos: string[]): Partial<Record<keyof NotaIm
 }
 
 export function converterParaImportadas(
-  linhas: Record<string, string>[],
+  linhas: Record<string, unknown>[],
   mapa: Partial<Record<keyof NotaImportada, string>>,
 ): NotaImportada[] {
   const out: NotaImportada[] = [];
@@ -123,12 +123,8 @@ export function converterParaImportadas(
     const numero = mapa.numero_nota ? String(linha[mapa.numero_nota] ?? "").trim() : "";
     const fornecedor = mapa.fornecedor ? String(linha[mapa.fornecedor] ?? "").trim() : "";
     if (!numero || !fornecedor) continue;
-    const valorRaw = mapa.valor_nota ? String(linha[mapa.valor_nota] ?? "") : "";
-    const valor = valorRaw
-      ? Number(valorRaw.replace(/\./g, "").replace(",", ".").replace(/[^\d.-]/g, "")) || null
-      : null;
-    const dataRaw = mapa.data_emissao ? String(linha[mapa.data_emissao] ?? "").trim() : "";
-    const data = parseData(dataRaw);
+    const valor = mapa.valor_nota ? parseValor(linha[mapa.valor_nota]) : null;
+    const data = mapa.data_emissao ? parseData(linha[mapa.data_emissao]) : null;
     const extras: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(linha)) {
       if (Object.values(mapa).includes(k)) continue;
@@ -148,14 +144,46 @@ export function converterParaImportadas(
   return out;
 }
 
-function parseData(v: string): string | null {
+function parseValor(v: unknown): number | null {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  const s = String(v ?? "").trim();
+  if (!s) return null;
+  const limpo = s.replace(/[^\d,.-]/g, "");
+  const normalizado = limpo.includes(",")
+    ? limpo.replace(/\./g, "").replace(",", ".")
+    : limpo;
+  const n = Number(normalizado);
+  return Number.isFinite(n) ? n : null;
+}
+
+function dateToIso(d: Date): string | null {
+  if (Number.isNaN(d.getTime())) return null;
+  const y = String(d.getFullYear());
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function parseData(v: unknown): string | null {
   if (!v) return null;
-  const iso = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (v instanceof Date) return dateToIso(v);
+  if (typeof v === "number") {
+    const parsed = XLSX.SSF.parse_date_code(v);
+    if (!parsed) return null;
+    return `${parsed.y}-${String(parsed.m).padStart(2, "0")}-${String(parsed.d).padStart(2, "0")}`;
+  }
+  const s = String(v).trim();
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
-  const br = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
-  if (br) {
-    const y = br[3].length === 2 ? `20${br[3]}` : br[3];
-    return `${y}-${br[2].padStart(2, "0")}-${br[1].padStart(2, "0")}`;
+  const slash = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if (slash) {
+    const a = Number(slash[1]);
+    const b = Number(slash[2]);
+    const y = slash[3].length === 2 ? `20${slash[3]}` : slash[3];
+    const dia = a > 12 ? a : b > 12 ? b : a;
+    const mes = a > 12 ? b : b > 12 ? a : b;
+    if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
+    return `${y}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
   }
   return null;
 }
@@ -413,7 +441,7 @@ function normalizarCabecalhos(raw: unknown[]): string[] {
 
 export type PlanilhaParseada = {
   cabecalhos: string[];
-  linhas: Record<string, string>[];
+  linhas: Record<string, unknown>[];
   linhaCabecalho: number; // índice (0-based) da linha detectada
   abaUsada: string;
 };
@@ -438,7 +466,7 @@ export async function lerPlanilhaInteligente(file: File): Promise<PlanilhaParsea
       header: 1,
       defval: "",
       blankrows: false,
-      raw: false,
+      raw: true,
     });
     abas[nome] = arr;
     if (arr.length > melhorLinhas) {
@@ -466,15 +494,15 @@ export async function lerPlanilhaInteligente(file: File): Promise<PlanilhaParsea
   }
 
   const cabecalhos = normalizarCabecalhos(arr[idxCab]);
-  const linhas: Record<string, string>[] = [];
+  const linhas: Record<string, unknown>[] = [];
   for (let i = idxCab + 1; i < arr.length; i++) {
     const row = arr[i];
     // Ignora linhas totalmente vazias
     if (!row || row.every((c) => String(c ?? "").trim() === "")) continue;
-    const obj: Record<string, string> = {};
+    const obj: Record<string, unknown> = {};
     cabecalhos.forEach((h, j) => {
       const raw = row[j];
-      obj[h] = raw == null ? "" : String(raw).trim();
+      obj[h] = typeof raw === "string" ? raw.trim() : raw;
     });
     linhas.push(obj);
   }
