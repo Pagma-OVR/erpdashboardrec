@@ -3,26 +3,8 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { FileText, Loader2 } from "lucide-react";
+import { oauthApi } from "@/lib/oauth-consent";
 
-// Typed wrapper for the beta `supabase.auth.oauth.*` namespace.
-type OAuthDetails = {
-  client?: { name?: string; client_id?: string; redirect_uris?: string[] } | null;
-  redirect_url?: string;
-  redirect_to?: string;
-  scope?: string;
-  scopes?: string[];
-};
-type OAuthResult = { data: OAuthDetails | null; error: { message: string } | null };
-function oauthApi() {
-  const a = supabase.auth as unknown as {
-    oauth: {
-      getAuthorizationDetails: (id: string) => Promise<OAuthResult>;
-      approveAuthorization: (id: string) => Promise<OAuthResult>;
-      denyAuthorization: (id: string) => Promise<OAuthResult>;
-    };
-  };
-  return a.oauth;
-}
 
 export const Route = createFileRoute("/.lovable/oauth/consent")({
   ssr: false,
