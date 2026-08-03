@@ -64,6 +64,23 @@ function AuthPage() {
     return true;
   };
 
+  const handleReset = async () => {
+    if (!email.trim() || !email.includes("@")) {
+      toast.error("Informe seu e-mail para receber o link de redefinição");
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setLoading(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success("Enviamos um link de redefinição para seu e-mail");
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
@@ -77,6 +94,7 @@ function AuthPage() {
     toast.success("Bem-vindo de volta!");
     goAfterAuth();
   };
+
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
