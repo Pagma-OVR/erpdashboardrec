@@ -17,6 +17,8 @@ import {
   ChevronRight,
   FileText,
   FileImage,
+  Camera,
+
 } from "lucide-react";
 
 import { toast } from "sonner";
