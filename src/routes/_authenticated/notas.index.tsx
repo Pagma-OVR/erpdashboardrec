@@ -17,6 +17,8 @@ import {
   ChevronRight,
   FileText,
   FileImage,
+  Camera,
+
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -234,11 +236,18 @@ function NotasList() {
             <FileDown className="h-4 w-4 mr-1.5" />
             <span className="hidden sm:inline">PDF</span>
           </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/notas/lote">
+              <Camera className="h-4 w-4 mr-1.5" />
+              <span className="hidden sm:inline">Por foto</span>
+            </Link>
+          </Button>
           <Button asChild size="sm">
             <Link to="/notas/nova">
               <Plus className="h-4 w-4 mr-1.5" /> Nova
             </Link>
           </Button>
+
         </div>
       </header>
 
