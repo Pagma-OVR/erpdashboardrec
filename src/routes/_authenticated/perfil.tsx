@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -9,12 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/_authenticated/perfil")({
-  head: () => ({
-    meta: [
-      { title: "Minha Conta — NotaFiscal" },
-      { name: "description", content: "Gerencie sua conta e altere sua senha." },
-    ],
-  }),
+  head: () => pageHead("Minha Conta", "Gerencie sua conta e altere sua senha de acesso ao MamboDock."),
   component: PerfilPage,
 });
 

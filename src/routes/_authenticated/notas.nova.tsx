@@ -1,13 +1,9 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { NotaForm } from "@/components/nota-form";
 
 export const Route = createFileRoute("/_authenticated/notas/nova")({
-  head: () => ({
-    meta: [
-      { title: "Nova nota — NotaFiscal" },
-      { name: "description", content: "Cadastre uma nova nota fiscal de devolução." },
-    ],
-  }),
+  head: () => pageHead("Registrar nota", "Cadastre uma nota fiscal de devolução no recebimento dos Supermercados Mambo."),
   component: NovaNota,
 });
 

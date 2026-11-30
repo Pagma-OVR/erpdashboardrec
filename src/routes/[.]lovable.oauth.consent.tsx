@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
   validateSearch: (s: Record<string, unknown>) => ({
     authorization_id: typeof s.authorization_id === "string" ? s.authorization_id : "",
   }),
+  head: () => pageHead("Autorizar integração", "Autorize o acesso de uma integração às notas e cargas da sua conta MamboDock."),
   beforeLoad: async ({ search, location }) => {
     if (!search.authorization_id) throw new Error("Missing authorization_id");
     const { data } = await supabase.auth.getSession();
@@ -68,14 +70,14 @@ function Consent() {
   const clientName = details?.client?.name ?? "um aplicativo";
 
   return (
-    <main className="min-h-screen w-full bg-gradient-to-br from-background via-accent/30 to-secondary flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl border bg-card shadow-xl p-6 sm:p-8 space-y-6">
+    <main className="min-h-screen w-full bg-background flex items-center justify-center p-4">
+      <div className="w-full max-w-md rounded-lg border bg-card shadow-xl p-6 sm:p-8 space-y-6">
         <div className="flex items-center gap-2">
           <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground">
             <FileText className="h-5 w-5" />
           </div>
           <div>
-            <div className="font-bold">NotaFiscal</div>
+            <div className="font-bold">MamboDock</div>
             <div className="text-xs text-muted-foreground">Autorização de acesso</div>
           </div>
         </div>

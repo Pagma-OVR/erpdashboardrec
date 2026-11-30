@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
@@ -8,7 +9,7 @@ import { NotaForm } from "@/components/nota-form";
 import type { Nota } from "@/lib/notas";
 
 export const Route = createFileRoute("/_authenticated/notas/$id/editar")({
-  head: () => ({ meta: [{ title: "Editar nota — NotaFiscal" }] }),
+  head: () => pageHead("Editar nota", "Atualize os dados e o arquivo de uma nota fiscal de devolução no MamboDock."),
   component: EditarNota,
 });
 

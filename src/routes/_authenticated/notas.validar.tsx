@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -20,7 +21,7 @@ import {
 } from "@/services/pendencias.service";
 
 export const Route = createFileRoute("/_authenticated/notas/validar")({
-  head: () => ({ meta: [{ title: "Validar notas — NotaFiscal" }] }),
+  head: () => pageHead("Validar Consinco", "Compare as notas do Consinco TOTVS com os registros do MamboDock e identifique pendências."),
   component: ValidarNotas,
 });
 
@@ -268,11 +269,11 @@ function ValidarNotas() {
 function Kpi({ label, value, tone }: { label: string; value: number; tone?: "ok" | "warn" | "info" | "muted" }) {
   const cls =
     tone === "ok"
-      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+      ? "bg-success/10 text-success border-success/30"
       : tone === "warn"
-        ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30"
+        ? "bg-warning/10 text-warning border-warning/30"
         : tone === "info"
-          ? "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30"
+          ? "bg-info/10 text-info border-info/30"
           : "bg-muted";
   return (
     <div className={`rounded-lg border p-3 ${cls}`}>

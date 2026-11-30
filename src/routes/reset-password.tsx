@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -10,16 +11,7 @@ import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: "Redefinir senha — NotaFiscal" },
-      { name: "description", content: "Defina uma nova senha de acesso à sua conta NotaFiscal." },
-      { property: "og:title", content: "Redefinir senha — NotaFiscal" },
-      { property: "og:description", content: "Defina uma nova senha de acesso à sua conta NotaFiscal." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => pageHead("Redefinir senha", "Defina uma nova senha para sua conta MamboDock."),
   component: ResetPasswordPage,
 });
 
@@ -62,16 +54,16 @@ function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-background via-accent/30 to-secondary flex items-center justify-center p-4">
+    <div className="min-h-screen w-full bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <Link to="/" className="flex items-center justify-center gap-2 mb-8">
           <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
             <FileText className="h-6 w-6" />
           </div>
-          <span className="text-2xl font-bold tracking-tight">NotaFiscal</span>
+          <span className="text-2xl font-bold tracking-tight">MamboDock</span>
         </Link>
 
-        <div className="rounded-2xl border bg-card shadow-xl p-6 sm:p-8 space-y-6">
+        <div className="rounded-lg border bg-card shadow-xl p-6 sm:p-8 space-y-6">
           <div className="text-center">
             <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
               <KeyRound className="h-5 w-5" />

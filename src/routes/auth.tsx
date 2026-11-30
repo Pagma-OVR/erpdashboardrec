@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, useNavigate, Link, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -16,12 +17,7 @@ export const Route = createFileRoute("/auth")({
   beforeLoad: () => {
     throw redirect({ to: "/recebimento" });
   },
-  head: () => ({
-    meta: [
-      { title: "Entrar — NotaFiscal" },
-      { name: "description", content: "Acesse sua conta para gerenciar notas fiscais de devolução." },
-    ],
-  }),
+  head: () => pageHead("Entrar", "Acesse sua conta MamboDock para acompanhar recebimento e notas de devolução."),
   component: AuthPage,
 });
 
@@ -118,16 +114,16 @@ function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-background via-accent/30 to-secondary flex items-center justify-center p-4">
+    <div className="min-h-screen w-full bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <Link to="/" className="flex items-center justify-center gap-2 mb-8">
           <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
             <FileText className="h-6 w-6" />
           </div>
-          <span className="text-2xl font-bold tracking-tight">NotaFiscal</span>
+          <span className="text-2xl font-bold tracking-tight">MamboDock</span>
         </Link>
 
-        <div className="rounded-2xl border bg-card shadow-xl p-6 sm:p-8">
+        <div className="rounded-lg border bg-card shadow-xl p-6 sm:p-8">
           <div className="text-center mb-6">
             <h1 className="text-2xl font-bold">Bem-vindo</h1>
             <p className="text-sm text-muted-foreground mt-1">

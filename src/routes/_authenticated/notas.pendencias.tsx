@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,7 +21,7 @@ import {
 } from "@/services/pendencias.service";
 
 export const Route = createFileRoute("/_authenticated/notas/pendencias")({
-  head: () => ({ meta: [{ title: "Pendências de notas — NotaFiscal" }] }),
+  head: () => pageHead("Pendências de notas", "Acompanhe, justifique e resolva notas de devolução pendentes no MamboDock."),
   component: Pendencias,
 });
 
@@ -265,9 +266,9 @@ function TabButton({
 
 function StatusBadge({ status, motivo }: { status: NotaPendencia["status"]; motivo: string | null }) {
   const map: Record<NotaPendencia["status"], string> = {
-    pendente: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
-    resolvida: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-    justificada: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    pendente: "bg-warning/10 text-warning",
+    resolvida: "bg-success/10 text-success",
+    justificada: "bg-info/10 text-info",
   };
   return (
     <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${map[status]}`} title={motivo ?? undefined}>

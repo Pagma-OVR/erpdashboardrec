@@ -1,14 +1,13 @@
 @import "tailwindcss" source(none);
-@source "../src";
 @import "tw-animate-css";
-
+@source "../src";
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 2px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -29,6 +28,8 @@
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -45,74 +46,136 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-overlay: var(--overlay);
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", sans-serif;
+  --shadow-panel: var(--shadow-panel);
 }
 
 :root {
-  --radius: 0.65rem;
-  --background: oklch(0.99 0.005 240);
-  --foreground: oklch(0.20 0.03 250);
-
+  --radius: 0.5rem;
+  --background: oklch(0.974 0.002 260);
+  --foreground: oklch(0.23 0.004 260);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.20 0.03 250);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.54 0.225 26);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.93 0.004 260);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.95 0.003 260);
+  --muted-foreground: oklch(0.48 0.008 260);
+  --accent: oklch(0.955 0.014 26);
+  --accent-foreground: oklch(0.46 0.19 26);
+  --destructive: oklch(0.52 0.215 26);
+  --destructive-foreground: oklch(1 0 0);
+  --success: oklch(0.43 0.10 157);
+  --success-foreground: oklch(1 0 0);
+  --warning: oklch(0.47 0.11 65);
+  --warning-foreground: oklch(1 0 0);
+  --info: oklch(0.46 0.12 242);
+  --info-foreground: oklch(1 0 0);
+  --border: oklch(0.89 0.004 260);
+  --input: oklch(0.83 0.006 260);
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: var(--info);
+  --chart-3: var(--success);
+  --chart-4: var(--warning);
+  --chart-5: oklch(0.46 0.01 260);
+  --sidebar: oklch(0.17 0.002 260);
+  --sidebar-foreground: oklch(0.94 0.002 260);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.25 0.003 260);
+  --sidebar-accent-foreground: oklch(1 0 0);
+  --sidebar-border: oklch(0.30 0.003 260);
+  --sidebar-ring: oklch(0.72 0.16 26);
+  --overlay: oklch(0.1 0 0);
+  --shadow-panel: 0 2px 6px oklch(0.1 0 0 / 0.04);
+  --space-unit: 8px;
+  --motion-duration: 180ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
 
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.20 0.03 250);
+.dark {
+  --background: oklch(0.16 0.002 260);
+  --foreground: oklch(0.95 0.002 260);
+  --card: oklch(0.205 0.003 260);
+  --card-foreground: oklch(0.95 0.002 260);
+  --popover-foreground: oklch(0.95 0.002 260);
+  --secondary-foreground: oklch(0.95 0.002 260);
+  --popover: var(--card);
+  --primary: oklch(0.57 0.22 26);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.27 0.004 260);
+  --muted: oklch(0.245 0.004 260);
+  --muted-foreground: oklch(0.73 0.005 260);
+  --accent: oklch(0.28 0.045 26);
+  --accent-foreground: oklch(0.83 0.1 26);
+  --destructive: oklch(0.72 0.16 26);
+  --destructive-foreground: oklch(0.16 0 0);
+  --success: oklch(0.76 0.13 157);
+  --success-foreground: oklch(0.16 0 0);
+  --warning: oklch(0.80 0.14 75);
+  --warning-foreground: oklch(0.16 0 0);
+  --info: oklch(0.76 0.12 242);
+  --info-foreground: oklch(0.16 0 0);
+  --border: oklch(0.33 0.004 260);
+  --input: oklch(0.40 0.004 260);
+  --sidebar: oklch(0.13 0.001 260);
+  --shadow-panel: 0 2px 6px oklch(0 0 0 / 0.15);
+}
 
-  --primary: oklch(0.52 0.17 255);
-  --primary-foreground: oklch(0.99 0.005 240);
-
-  --secondary: oklch(0.96 0.01 250);
-  --secondary-foreground: oklch(0.28 0.04 255);
-
-  --muted: oklch(0.96 0.008 250);
-  --muted-foreground: oklch(0.52 0.03 250);
-
-  --accent: oklch(0.94 0.03 240);
-  --accent-foreground: oklch(0.30 0.09 255);
-
-  --destructive: oklch(0.58 0.22 27);
-  --destructive-foreground: oklch(0.99 0.005 240);
-
-  --success: oklch(0.65 0.17 155);
-  --success-foreground: oklch(0.99 0.005 240);
-
-  --warning: oklch(0.78 0.16 75);
-  --warning-foreground: oklch(0.25 0.04 60);
-
-  --border: oklch(0.92 0.01 250);
-  --input: oklch(0.92 0.01 250);
-  --ring: oklch(0.52 0.17 255);
-
-  --chart-1: oklch(0.52 0.17 255);
-  --chart-2: oklch(0.65 0.17 155);
-  --chart-3: oklch(0.72 0.16 45);
-  --chart-4: oklch(0.60 0.20 300);
-  --chart-5: oklch(0.68 0.15 200);
-
-  --sidebar: oklch(0.22 0.03 255);
-  --sidebar-foreground: oklch(0.90 0.02 250);
-  --sidebar-primary: oklch(0.62 0.19 255);
-  --sidebar-primary-foreground: oklch(0.99 0.005 240);
-  --sidebar-accent: oklch(0.28 0.04 258);
-  --sidebar-accent-foreground: oklch(0.98 0.005 240);
-  --sidebar-border: oklch(0.30 0.03 258);
-  --sidebar-ring: oklch(0.62 0.19 255);
+.dock-mode {
+  --background: oklch(0.08 0 0);
+  --card: oklch(0.13 0 0);
+  --foreground: oklch(1 0 0);
+  --muted-foreground: oklch(0.85 0 0);
+  --border: oklch(0.55 0 0);
+  --primary: oklch(0.57 0.23 26);
 }
 
 @layer base {
-  * {
-    border-color: var(--color-border);
-  }
+  * { border-color: var(--color-border); letter-spacing: 0; }
+  html, body { min-height: 100%; }
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+  h1,h2,h3,h4 { overflow-wrap: anywhere; }
+  h1 { font-weight: 700; }
+  button, a, input, select, textarea { touch-action: manipulation; }
+  input, textarea, select { font-size: 16px; }
+  button, a { transition-timing-function: var(--motion-ease); }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+  ::selection { background: var(--primary); color: var(--primary-foreground); }
+}
 
-  html, body {
-    height: 100%;
-  }
+@utility operational-section {
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+}
 
-  body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
-  }
+.kpi-value { font-family: var(--font-display); font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1.05; }
+.app-content > div > header h1 { font-family: var(--font-display); font-size: 36px; font-weight: 600; }
+.app-content table { font-variant-numeric: tabular-nums; }
+.app-content table th { background: var(--muted); font-size: 12px; font-weight: 600; }
+.app-content table td { padding-top: 16px; padding-bottom: 16px; }
+.app-content table tr { transition: background var(--motion-duration) var(--motion-ease); }
+.app-content table td:first-child { max-width: 280px; overflow-wrap: anywhere; }
+.app-content section.rounded-xl { border-radius: var(--radius); }
+.app-content .tracking-tight { letter-spacing: 0; }
+.dock-mode .kpi-value { font-size: 48px; }
+.dock-mode .load-card { font-size: 18px; border-width: 2px; }
+.dock-mode .load-card h4 { font-size: 20px; }
+.dock-mode .board-column { min-width: 280px; }
+.enter-item { animation: enter-item 200ms var(--motion-ease) both; }
+@keyframes enter-item { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 639px) {
+  .app-content > div > header h1 { font-size: 32px; }
+  input, textarea, select { font-size: 16px !important; min-height: 48px; }
+  [data-slot="button"] { min-height: 48px; }
+  .app-content table { min-width: 640px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

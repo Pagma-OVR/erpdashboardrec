@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -50,14 +51,12 @@ import {
 } from "@/lib/notas";
 import { exportToExcel, exportToPDF, exportNotasImagesToPDF } from "@/lib/exports";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Skeleton } from "@/components/ui/skeleton";
+import { NotaMobileItem } from "@/components/nota-mobile-item";
 
 export const Route = createFileRoute("/_authenticated/notas/")({
-  head: () => ({
-    meta: [
-      { title: "Notas de devolução — NotaFiscal" },
-      { name: "description", content: "Lista de notas fiscais de devolução com pesquisa, filtros e exportação." },
-    ],
-  }),
+  head: () => pageHead("Notas de devolução", "Consulte notas de devolução, filtre por andamento e exporte os registros do MamboDock."),
   component: NotasList,
 });
 
@@ -88,7 +87,7 @@ function NotasList() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["notas", "all"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -219,17 +218,19 @@ function NotasList() {
 
   return (
     <div className="space-y-6">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:justify-between">
+      <header className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
         <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight truncate">Notas de devolução</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {filtered.length} {filtered.length === 1 ? "registro" : "registros"}
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
+            aria-label="Exportar Excel"
+            title="Exportar Excel"
             onClick={() => exportToExcel(filtered)}
             disabled={filtered.length === 0}
           >
@@ -239,6 +240,8 @@ function NotasList() {
           <Button
             variant="outline"
             size="sm"
+            aria-label="Exportar PDF"
+            title="Exportar PDF"
             onClick={() => exportToPDF(filtered)}
             disabled={filtered.length === 0}
           >
@@ -246,21 +249,32 @@ function NotasList() {
             <span className="hidden sm:inline">PDF</span>
           </Button>
           <Button asChild variant="outline" size="sm">
-            <Link to="/notas/lote">
+            <Link to="/notas/lote" aria-label="Importar por foto" title="Importar por foto">
               <Camera className="h-4 w-4 mr-1.5" />
               <span className="hidden sm:inline">Por foto</span>
             </Link>
           </Button>
           <Button asChild size="sm">
             <Link to="/notas/nova">
-              <Plus className="h-4 w-4 mr-1.5" /> Nova
+              <Plus className="h-4 w-4 mr-1.5" /> Registrar nota
             </Link>
           </Button>
 
         </div>
       </header>
 
-      <div className="rounded-xl border bg-card p-4 sm:p-5 shadow-sm">
+      <div className="grid grid-cols-1 gap-5 border-y py-5 sm:grid-cols-3">
+        <div><p className="text-xs text-muted-foreground">Notas em aberto</p><p className="kpi-value mt-2 text-3xl">{isLoading ? "—" : (data ?? []).filter((n) => !["concluida", "cancelada"].includes(n.status_devolucao ?? "emitida")).length}</p></div>
+        <div><p className="text-xs text-muted-foreground">Em atraso · sem crédito</p><p className="kpi-value mt-2 text-3xl text-warning">{isLoading ? "—" : (data ?? []).filter((n) => emAtraso(n.status_devolucao ?? "emitida", n.emitida_em ?? n.data_cadastro, agoraIso)).length}</p></div>
+        <div><p className="text-xs text-muted-foreground">Valor das notas filtradas</p><p className="kpi-value mt-2 break-words text-3xl">{isLoading ? "—" : filtered.reduce((total, n) => total + (n.valor_nota ?? 0), 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p></div>
+      </div>
+      <ToggleGroup type="single" value={statusDev || "todas"} onValueChange={(v) => { if (!v) return; setStatusDev(v === "todas" ? "" : v as typeof statusDev); setPage(1); }} className="justify-start gap-2 overflow-x-auto pb-1" aria-label="Filtrar andamento">
+        <ToggleGroupItem value="todas" className="shrink-0 border px-4 text-xs data-[state=on]:bg-foreground data-[state=on]:text-background">Todas</ToggleGroupItem>
+        <ToggleGroupItem value="abertas" className="shrink-0 border px-4 text-xs">Em aberto</ToggleGroupItem>
+        <ToggleGroupItem value="atraso" className="shrink-0 border px-4 text-xs">Em atraso</ToggleGroupItem>
+        <ToggleGroupItem value="concluida" className="shrink-0 border px-4 text-xs">Concluídas</ToggleGroupItem>
+      </ToggleGroup>
+      <div className="border-y py-5">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div className="relative sm:col-span-2 lg:col-span-1">
             <Label className="text-xs">Busca</Label>
@@ -336,8 +350,10 @@ function NotasList() {
         </div>
       )}
 
-      <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+      {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-destructive bg-destructive/5 p-4"><p className="text-sm">Não foi possível carregar as notas.</p><Button variant="outline" onClick={() => refetch()}>Tentar novamente</Button></div>}
+      <div className="overflow-hidden rounded-lg border bg-card">
+        <ul className="md:hidden" aria-label="Notas de devolução">{isLoading ? <li className="space-y-3 p-4"><Skeleton className="h-28" /><Skeleton className="h-28" /></li> : paginated.length === 0 ? <li className="p-8 text-center text-sm text-muted-foreground">Nenhuma nota encontrada.</li> : paginated.map((n) => <NotaMobileItem key={n.id} nota={n} selected={selected.has(n.id)} onSelect={(checked) => toggleOne(n.id, checked)} onDownload={() => handleDownload(n)} agora={agoraIso} />)}</ul>
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
               <tr>
@@ -359,6 +375,7 @@ function NotasList() {
                     {sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : sortDir === "desc" ? <ArrowDown className="h-3 w-3" /> : <ArrowUpDown className="h-3 w-3" />}
                   </button>
                 </th>
+                <th className="text-right px-4 py-3 font-semibold">Valor</th>
                 <th className="text-left px-4 py-3 font-semibold">Motivo</th>
                 <th className="text-left px-4 py-3 font-semibold">Arquivo</th>
                 <th className="text-left px-4 py-3 font-semibold">Cadastro</th>
@@ -368,10 +385,10 @@ function NotasList() {
 
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={8} className="px-4 py-12 text-center text-muted-foreground">Carregando…</td></tr>
+                <tr><td colSpan={9} className="px-4 py-12 text-center text-muted-foreground">Carregando…</td></tr>
               ) : paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-16 text-center">
+                  <td colSpan={9} className="px-4 py-16 text-center">
                     <FileText className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                     <p className="text-muted-foreground">
                       Nenhuma nota encontrada.{" "}
@@ -391,11 +408,12 @@ function NotasList() {
                         aria-label={`Selecionar nota ${n.fornecedor}`}
                       />
                     </td>
-                    <td className="px-4 py-3 font-medium">{n.fornecedor}</td>
+                    <td className="px-4 py-3 font-medium"><div className="min-w-44 max-w-64 break-words">{n.fornecedor}</div><p className="mt-1 text-xs font-normal text-muted-foreground">NF {n.numero_nota ?? "s/n"}</p></td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <StatusDevolucaoBadge status={n.status_devolucao ?? "emitida"} atraso={emAtraso(n.status_devolucao ?? "emitida", n.emitida_em ?? n.data_cadastro, agoraIso)} />
                     </td>
                     <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{formatDate(n.data_emissao)}</td>
+                    <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums">{n.valor_nota?.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) ?? "—"}</td>
                     <td className="px-4 py-3 text-muted-foreground max-w-xs">
                       <div className="truncate">{n.motivo_devolucao}</div>
                     </td>
@@ -412,13 +430,13 @@ function NotasList() {
                           <Pencil className="h-4 w-4" />
                         </Link>
                         {n.arquivo_url && (
-                          <button type="button" onClick={() => handleDownload(n)} className={iconCls()} title="Baixar arquivo" aria-label="Baixar">
+                          <Button type="button" variant="ghost" size="icon" onClick={() => handleDownload(n)} className={iconCls()} title="Baixar arquivo" aria-label="Baixar">
                             <Download className="h-4 w-4" />
-                          </button>
+                          </Button>
                         )}
-                        <button type="button" onClick={() => setToDelete(n)} className={iconCls(true)} title="Excluir" aria-label="Excluir">
+                        <Button type="button" variant="ghost" size="icon" onClick={() => setToDelete(n)} className={iconCls(true)} title="Excluir" aria-label="Excluir">
                           <Trash2 className="h-4 w-4" />
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -434,10 +452,10 @@ function NotasList() {
               Página {currentPage} de {totalPages}
             </span>
             <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1}>
+              <Button variant="outline" size="sm" aria-label="Página anterior" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1}>
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
+              <Button variant="outline" size="sm" aria-label="Próxima página" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
@@ -466,7 +484,7 @@ function NotasList() {
 }
 
 function iconCls(destructive = false) {
-  return `inline-flex h-8 w-8 items-center justify-center rounded-md border border-transparent transition-colors ${
+  return `inline-flex h-10 w-10 items-center justify-center rounded-md border border-transparent transition-colors ${
     destructive
       ? "text-destructive hover:bg-destructive/10"
       : "text-muted-foreground hover:bg-accent hover:text-foreground"

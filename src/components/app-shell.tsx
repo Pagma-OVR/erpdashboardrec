@@ -1,169 +1,93 @@
 import { useState, type ReactNode } from "react";
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { FileText, Plus, LogOut, Menu, X, Receipt, UserCog, FileWarning, ClipboardCheck, Camera, Warehouse } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { FileText, Plus, LogOut, Menu, Receipt, UserCog, FileWarning, ClipboardCheck, Camera, Warehouse, PanelLeftClose, PanelLeftOpen, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
-
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Brand } from "@/components/brand";
+import { VisualModeControl } from "@/components/visual-theme";
 import { cn } from "@/lib/utils";
 
-type NavItem = { label: string; to: string; icon: React.ComponentType<{ className?: string }> };
-type NavSection = { label: string; items: NavItem[] };
-
-const NAV_SECTIONS: NavSection[] = [
-  {
-    label: "Recebimento",
-    items: [{ label: "Recebimento", to: "/recebimento", icon: Warehouse }],
-  },
-  {
-    label: "Devoluções",
-    items: [
-      { label: "Notas de devolução", to: "/notas", icon: FileText },
-      { label: "Registrar nota", to: "/notas/nova", icon: Plus },
-      { label: "Notas por foto", to: "/notas/lote", icon: Camera },
-      { label: "Validar Consinco", to: "/notas/validar", icon: ClipboardCheck },
-      { label: "Pendências", to: "/notas/pendencias", icon: FileWarning },
-      { label: "Canhotos retidos", to: "/canhotos", icon: Receipt },
-    ],
-  },
-  {
-    label: "Conta",
-    items: [{ label: "Minha Conta", to: "/perfil", icon: UserCog }],
-  },
+type NavItem = { label: string; to: string; icon: React.ComponentType<{ className?: string }>; count?: "notas" | "pendencias" | "canhotos" };
+const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
+  { label: "Recebimento", items: [{ label: "Recebimento", to: "/recebimento", icon: Warehouse }] },
+  { label: "Devoluções", items: [
+    { label: "Notas de devolução", to: "/notas", icon: FileText, count: "notas" },
+    { label: "Registrar nota", to: "/notas/nova", icon: Plus },
+    { label: "Notas por foto", to: "/notas/lote", icon: Camera },
+    { label: "Validar Consinco", to: "/notas/validar", icon: ClipboardCheck },
+    { label: "Pendências", to: "/notas/pendencias", icon: FileWarning, count: "pendencias" },
+    { label: "Canhotos retidos", to: "/canhotos", icon: Receipt, count: "canhotos" },
+  ] },
+  { label: "Conta", items: [{ label: "Minha Conta", to: "/perfil", icon: UserCog }] },
 ];
-
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
-
-  const isActive = (to: string) =>
-    to === "/notas"
-      ? pathname === to || (/^\/notas\/[^/]+/.test(pathname) && !["/notas/nova", "/notas/lote", "/notas/validar", "/notas/pendencias"].includes(pathname))
-      : pathname === to || pathname.startsWith(to + "/");
-
+  const isActive = (to: string) => to === "/notas" ? pathname === to || (/^\/notas\/[^/]+/.test(pathname) && !["/notas/nova", "/notas/lote", "/notas/validar", "/notas/pendencias"].includes(pathname)) : pathname === to || pathname.startsWith(to + "/");
+  const active = NAV_SECTIONS.flatMap((s) => s.items).find((i) => isActive(i.to));
+  const { data: counts } = useQuery({
+    queryKey: ["navigation-counts"], refetchInterval: 30000,
+    queryFn: async () => {
+      const [notas, pendencias, canhotos] = await Promise.all([
+        supabase.from("notas_fiscais").select("id", { head: true, count: "exact" }).not("status_devolucao", "in", "(concluida,cancelada)"),
+        supabase.from("notas_pendencias").select("id", { head: true, count: "exact" }).eq("status", "pendente"),
+        supabase.from("canhotos_retidos").select("id", { head: true, count: "exact" }).eq("status", "pendente"),
+      ]);
+      return { notas: notas.error ? null : notas.count, pendencias: pendencias.error ? null : pendencias.count, canhotos: canhotos.error ? null : canhotos.count };
+    },
+  });
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    toast.success("Sessão encerrada");
-    navigate({ to: "/auth", replace: true });
+    await supabase.auth.signOut(); toast.success("Sessão encerrada"); navigate({ to: "/auth", replace: true });
   };
-
-  return (
-    <div className="min-h-screen w-full bg-background flex">
-      {/* Sidebar - desktop */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
-        <SidebarContent isActive={isActive} onSignOut={handleSignOut} />
-      </aside>
-
-      {/* Mobile top bar */}
-      <div className="lg:hidden fixed top-0 inset-x-0 z-40 flex items-center justify-between h-14 px-4 bg-sidebar text-sidebar-foreground border-b border-sidebar-border">
-        <Link to="/recebimento" className="flex items-center gap-2">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-            <FileText className="h-4 w-4" />
-          </div>
-          <span className="font-semibold">NotaFiscal</span>
-        </Link>
-        <button
-          onClick={() => setMobileOpen(true)}
-          className="p-2 rounded-md hover:bg-sidebar-accent"
-          aria-label="Abrir menu"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
-      </div>
-
-      {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-50">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 bg-sidebar text-sidebar-foreground flex flex-col">
-            <div className="flex items-center justify-end p-2">
-              <button
-                onClick={() => setMobileOpen(false)}
-                className="p-2 rounded-md hover:bg-sidebar-accent"
-                aria-label="Fechar menu"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <SidebarContent
-              isActive={isActive}
-              onSignOut={handleSignOut}
-              onNavigate={() => setMobileOpen(false)}
-            />
-          </aside>
-        </div>
-      )}
-
-      <main className="flex-1 min-w-0 pt-14 lg:pt-0">
-        <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">{children}</div>
-      </main>
-    </div>
-  );
-}
-
-function SidebarContent({
-  isActive,
-  onSignOut,
-  onNavigate,
-}: {
-  isActive: (to: string) => boolean;
-  onSignOut: () => void;
-  onNavigate?: () => void;
-}) {
-  return (
+  const sidebar = (mini: boolean, close?: () => void) => (
     <>
-      <div className="hidden lg:flex items-center gap-2 px-6 h-16 border-b border-sidebar-border">
-        <div className="grid h-9 w-9 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground shadow-lg shadow-sidebar-primary/30">
-          <FileText className="h-5 w-5" />
-        </div>
-        <div>
-          <div className="font-bold tracking-tight">NotaFiscal</div>
-          <div className="text-[11px] text-sidebar-foreground/60 -mt-0.5">Recebimento e devoluções</div>
-        </div>
-      </div>
-
-      <nav className="flex-1 p-3 space-y-4 overflow-y-auto">
-        {NAV_SECTIONS.map((section) => (
-          <div key={section.label} className="space-y-1">
-            <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/50">
-              {section.label}
-            </div>
-            {section.items.map((item) => {
-              const active = isActive(item.to);
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  onClick={onNavigate}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-                    active
-                      ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md shadow-sidebar-primary/20"
-                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
+      <Link to="/recebimento" onClick={close} className={cn("flex h-24 shrink-0 items-center border-b border-sidebar-border", mini ? "justify-center px-2" : "px-5")} aria-label="MamboDock · Recebimento"><Brand compact={mini} inverse /></Link>
+      <nav aria-label="Navegação principal" className="flex-1 space-y-7 overflow-y-auto px-3 py-7">
+        {NAV_SECTIONS.map((section) => <div key={section.label} className="space-y-1.5">
+          {!mini && <p className="mb-3 px-3 text-[10px] font-semibold uppercase text-sidebar-foreground/55">{section.label}</p>}
+          {section.items.map(({ to, label, icon: Icon, count }) => {
+            const value = count ? counts?.[count] : null;
+            return <Button asChild key={to} variant="ghost" title={mini ? label : undefined} className={cn("h-12 w-full rounded-md px-3 text-sm font-medium hover:bg-sidebar-accent hover:text-sidebar-foreground", mini ? "justify-center" : "justify-start", isActive(to) ? "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/90 shadow-panel" : "text-sidebar-foreground/75")}>
+              <Link to={to} onClick={close} aria-current={isActive(to) ? "page" : undefined} aria-label={mini ? label : undefined}>
+                <Icon className="h-5 w-5 shrink-0" />
+                {!mini && <><span className="min-w-0 flex-1 text-left">{label}</span>{value != null && value > 0 && <span className="rounded bg-sidebar-foreground/10 px-1.5 py-0.5 text-[10px] tabular-nums">{value > 999 ? "999+" : value}</span>}</>}
+              </Link>
+            </Button>;
+          })}
+        </div>)}
       </nav>
-
-      <div className="p-3 border-t border-sidebar-border">
-        <Button
-          onClick={onSignOut}
-          variant="ghost"
-          className="w-full justify-start text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-        >
-          <LogOut className="h-4 w-4 mr-2" />
-          Sair
-        </Button>
+      <div className="shrink-0 border-t border-sidebar-border p-3">
+        {!mini && <p className="mb-4 px-3 text-[10px] font-medium text-sidebar-foreground/45">SUPERMERCADOS MAMBO</p>}
+        <Button variant="ghost" className={cn("h-12 w-full text-sidebar-foreground/65 hover:bg-sidebar-accent hover:text-sidebar-foreground", mini ? "justify-center" : "justify-start")} onClick={handleSignOut} title="Sair" aria-label="Sair"><LogOut />{!mini && "Sair"}</Button>
       </div>
     </>
+  );
+  return (
+    <div className="flex min-h-dvh w-full bg-background">
+      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-card focus:p-4">Ir para o conteúdo</a>
+      <aside className={cn("sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex", collapsed ? "w-20" : "w-64")}>{sidebar(collapsed)}</aside>
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-40 grid h-[72px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b bg-card px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <Button size="icon" variant="ghost" className="lg:hidden h-12 w-12" onClick={() => setMobileOpen(true)} aria-label="Abrir menu"><Menu /></Button>
+            <Button size="icon" variant="ghost" className="hidden lg:inline-flex" onClick={() => setCollapsed((v) => !v)} aria-label={collapsed ? "Expandir menu" : "Recolher menu"} title={collapsed ? "Expandir menu" : "Recolher menu"}>{collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}</Button>
+            <div className="hidden min-w-0 items-center gap-2 text-xs text-muted-foreground sm:flex"><span className="shrink-0 font-semibold">MAMBO</span><ChevronRight className="h-3 w-3 shrink-0" /><span className="truncate">{active?.label ?? "Recebimento"}</span></div>
+            <span className="font-display text-xl font-semibold sm:hidden">Mambo<span className="text-primary">Dock</span></span>
+          </div>
+          <div className="flex shrink-0 items-center gap-4"><VisualModeControl /><Button variant="ghost" asChild size="icon" className="hidden rounded-full border sm:inline-flex" title="Minha Conta"><Link to="/perfil" aria-label="Minha Conta"><UserCog /></Link></Button></div>
+        </header>
+        <main id="conteudo" className="app-content mx-auto w-full max-w-[1600px] p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8">{children}</main>
+      </div>
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}><SheetContent side="left" className="flex h-dvh w-[min(320px,90vw)] flex-col gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&>button]:text-sidebar-foreground [&>button]:bg-sidebar">
+        <SheetHeader className="sr-only"><SheetTitle>Menu MamboDock</SheetTitle><SheetDescription>Recebimento, devoluções e conta</SheetDescription></SheetHeader>
+        {sidebar(false, () => setMobileOpen(false))}
+      </SheetContent></Sheet>
+    </div>
   );
 }

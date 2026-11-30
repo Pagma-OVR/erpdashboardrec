@@ -261,7 +261,7 @@ export function PainelFiscal() {
       >
         {atencaoLista.length === 0 ? (
           <div className="py-8 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
-            <CheckCircle2 className="h-6 w-6 text-emerald-500" />
+            <CheckCircle2 className="h-6 w-6 text-success" />
             Tudo em dia. Nenhum item pendente no momento.
           </div>
         ) : (
@@ -269,8 +269,8 @@ export function PainelFiscal() {
             {atencaoLista.map((a) => {
               const cor =
                 a.prioridade === "urgente"
-                  ? "bg-red-500"
-                  : "bg-amber-500";
+                  ? "bg-destructive"
+                  : "bg-warning";
               const Icon = a.prioridade === "urgente" ? AlertTriangle : Clock;
               return (
                 <li key={a.id}>
@@ -279,13 +279,13 @@ export function PainelFiscal() {
                     className="flex items-center gap-3 py-3 px-1 -mx-1 rounded-lg hover:bg-accent/40 transition-colors"
                   >
                     <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${cor}`} aria-hidden />
-                    <Icon className={`h-4 w-4 shrink-0 ${a.prioridade === "urgente" ? "text-red-500" : "text-amber-500"}`} />
+                    <Icon className={`h-4 w-4 shrink-0 ${a.prioridade === "urgente" ? "text-destructive" : "text-warning"}`} />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium truncate">{a.titulo}</div>
                       <div className="text-xs text-muted-foreground truncate">{a.subtitulo}</div>
                     </div>
                     <div className="text-right text-xs shrink-0">
-                      <div className={`font-semibold ${a.prioridade === "urgente" ? "text-red-500" : "text-amber-600"}`}>
+                      <div className={`font-semibold ${a.prioridade === "urgente" ? "text-destructive" : "text-warning"}`}>
                         {a.dias === 0 ? "hoje" : `${a.dias}d`}
                       </div>
                       <div className="text-muted-foreground">em aberto</div>

@@ -67,7 +67,7 @@ function Detalhe({ carga, invalidar, onRemovida }: { carga: Carga; invalidar: ()
     <div className="space-y-6">
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-xl font-bold tracking-tight min-w-0 truncate">{carga.fornecedor}</h2>
+          <h2 className="text-xl font-bold min-w-0 break-words [overflow-wrap:anywhere]">{carga.fornecedor}</h2>
           <CargaStatusBadge status={carga.status} />
         </div>
         <p className="text-sm text-muted-foreground">
@@ -94,9 +94,9 @@ function Detalhe({ carga, invalidar, onRemovida }: { carga: Carga; invalidar: ()
       <NotasDaCarga carga={carga} />
       <PendenciasFornecedor fornecedor={carga.fornecedor} />
 
-      <section className="rounded-xl border bg-card p-4 space-y-4">
+      <section className="operational-section space-y-4">
         <h3 className="font-semibold">Operação</h3>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="space-y-1.5"><Label htmlFor="doca">Doca</Label><Input id="doca" value={doca} onChange={(e) => setDoca(e.target.value)} /></div>
           <div className="space-y-1.5"><Label htmlFor="vol">Volumes</Label><Input id="vol" type="number" value={volumes} onChange={(e) => setVolumes(e.target.value)} /></div>
           <div className="space-y-1.5"><Label htmlFor="conf">Conferente</Label><Input id="conf" value={conferente} onChange={(e) => setConferente(e.target.value)} /></div>
@@ -135,7 +135,7 @@ function NotasDaCarga({ carga }: { carga: Carga }) {
   const total = notas.reduce((s, n) => s + (n.valor_nota ?? 0), 0);
 
   return (
-    <section className="rounded-xl border bg-card p-4 space-y-4">
+    <section className="operational-section space-y-4">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <div className="min-w-0">
           <h3 className="font-semibold">Notas de devolução ({notas.length})</h3>
@@ -169,7 +169,7 @@ function NotasDaCarga({ carga }: { carga: Carga }) {
         ))}
       </ul>
       {carga.status === "finalizada" && notas.some((n) => n.canhoto_status === "pendente") && (
-        <p className="flex items-center gap-2 rounded-md bg-chart-4/15 p-2 text-sm text-chart-4"><AlertTriangle className="h-4 w-4" /> Carga finalizada com canhoto pendente.</p>
+        <p className="flex items-center gap-2 rounded-md bg-warning/10 p-2 text-sm text-warning"><AlertTriangle className="h-4 w-4" /> Carga finalizada com canhoto pendente.</p>
       )}
       <Dialog open={abrir} onOpenChange={setAbrir}>
         <DialogContent>
@@ -195,7 +195,7 @@ function PendenciasFornecedor({ fornecedor }: { fornecedor: string }) {
   const { data = [] } = useQuery({ queryKey: ["pendencias-fornecedor", fornecedor], queryFn: () => cargasService.pendenciasDoFornecedor(fornecedor) });
   if (data.length === 0) return null;
   return (
-    <section className="rounded-xl border border-chart-4/40 bg-chart-4/5 p-4 space-y-2">
+    <section className="border-l-2 border-warning bg-warning/5 p-4 space-y-2">
       <h3 className="font-semibold">Pendências Consinco deste fornecedor ({data.length})</h3>
       <p className="text-sm text-muted-foreground">{data.slice(0, 10).map((p) => `NF ${p.numero_nota ?? "?"}`).join(", ")}</p>
       <Link to="/notas/pendencias" className="text-sm underline">Ver pendências</Link>

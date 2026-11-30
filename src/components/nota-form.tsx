@@ -525,7 +525,7 @@ export function NotaForm(props: Props) {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-500" />
+              <AlertTriangle className="h-5 w-5 text-warning" />
               Nota fiscal parecida já cadastrada
             </DialogTitle>
             <DialogDescription>

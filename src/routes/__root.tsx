@@ -13,6 +13,7 @@ import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { VisualTheme } from "@/components/visual-theme";
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -80,15 +81,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "NotaFiscal — Controle Fiscal e Recebimento" },
+      { title: "MamboDock — Controle Fiscal e Recebimento" },
       {
         name: "description",
         content:
-          "Central do recebimento: controle de cargas no pátio, notas fiscais, devoluções no ato, canhotos e validação Consinco em um só lugar.",
+          "Recebimento e notas de devolução dos Supermercados Mambo: cargas, conferência, canhotos e validação Consinco.",
       },
-      { name: "author", content: "NotaFiscal" },
-      { property: "og:site_name", content: "NotaFiscal" },
-      { property: "og:title", content: "NotaFiscal — Controle Fiscal e Recebimento" },
+      { name: "author", content: "MamboDock" },
+      { property: "og:site_name", content: "MamboDock" },
+      { property: "og:title", content: "MamboDock — Controle Fiscal e Recebimento" },
       {
         property: "og:description",
         content:
@@ -96,7 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "NotaFiscal — Controle Fiscal e Recebimento" },
+      { name: "twitter:title", content: "MamboDock — Controle Fiscal e Recebimento" },
       {
         name: "twitter:description",
         content:
@@ -105,12 +106,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap",
       },
     ],
   }),
@@ -149,8 +150,10 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
-      <Toaster position="top-right" richColors closeButton />
+      <VisualTheme>
+        <Outlet />
+        <Toaster position="top-right" richColors closeButton />
+      </VisualTheme>
     </QueryClientProvider>
   );
 }

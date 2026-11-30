@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,9 +30,7 @@ import {
 import { NotaCiclo } from "@/components/nota-ciclo";
 
 export const Route = createFileRoute("/_authenticated/notas/$id/")({
-  head: () => ({
-    meta: [{ title: "Visualizar nota — NotaFiscal" }],
-  }),
+  head: () => pageHead("Detalhes da nota", "Consulte o arquivo, o andamento e os canhotos de uma nota de devolução no MamboDock."),
   component: NotaView,
 });
 
@@ -174,11 +173,11 @@ function NotaView() {
                         {c.resolvido_em && ` • resolvido em ${formatDate(c.resolvido_em)}`}
                       </div>
                       {c.status === "pendente" ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-warning">
                           <AlertCircle className="h-3 w-3" /> Pendente
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
                           <CheckCircle2 className="h-3 w-3" /> Resolvido
                         </span>
                       )}

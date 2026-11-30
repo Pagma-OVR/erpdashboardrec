@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Circle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Circle, Send, FileCheck2, CircleX, FileEdit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { notasDevolucaoService } from "@/services";
@@ -17,12 +17,13 @@ const CAMPO: Record<StatusDevolucao, "emitida_em" | "enviada_em" | "creditada_em
 };
 
 export function StatusDevolucaoBadge({ status, atraso }: { status: StatusDevolucao; atraso?: boolean }) {
+  const Icon = atraso ? AlertTriangle : status === "concluida" || status === "creditada" ? CheckCircle2 : status === "cancelada" ? CircleX : status === "enviada" ? Send : status === "rascunho" ? FileEdit : FileCheck2;
   return (
     <span className={cn(
-      "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
-      status === "concluida" ? "bg-primary/10 text-primary" : status === "cancelada" ? "bg-muted text-muted-foreground" : atraso ? "bg-destructive/10 text-destructive" : "bg-chart-4/15 text-chart-4",
+      "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
+      status === "concluida" || status === "creditada" ? "bg-success/10 text-success" : status === "cancelada" ? "bg-muted text-muted-foreground" : atraso ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning",
     )}>
-      {atraso && <AlertTriangle className="h-3 w-3" />}
+      <Icon className="h-3 w-3 shrink-0" />
       {STATUS_DEVOLUCAO_LABEL[status]}
     </span>
   );
@@ -33,7 +34,10 @@ export function NotaCiclo({ notaId }: { notaId: string }) {
   const { data: c, isLoading, error } = useQuery({ queryKey: ["notas", notaId, "ciclo"], queryFn: () => notasDevolucaoService.obter(notaId) });
   const inv = () => qc.invalidateQueries({ queryKey: ["notas"] });
   const avancar = useMutation({
-    mutationFn: (para: StatusDevolucao) => notasDevolucaoService.avancar(c!, para),
+    mutationFn: (para: StatusDevolucao) => {
+      if (!c) throw new Error("Nota indisponível.");
+      return notasDevolucaoService.avancar(c, para);
+    },
     onSuccess: (_, para) => { inv(); toast.success(STATUS_DEVOLUCAO_LABEL[para]); },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -52,7 +56,7 @@ export function NotaCiclo({ notaId }: { notaId: string }) {
   const etapas: StatusDevolucao[] = c.status_devolucao === "cancelada" ? [...STATUS_DEVOLUCAO_ORDEM.filter((s) => c[CAMPO[s] ?? "emitida_em"] || s === "rascunho"), "cancelada"] : STATUS_DEVOLUCAO_ORDEM;
 
   return (
-    <div className="rounded-xl border bg-card p-6 shadow-sm space-y-4">
+    <div className="operational-section space-y-4">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <h3 className="font-semibold text-sm min-w-0">Andamento da devolução</h3>
         <StatusDevolucaoBadge status={c.status_devolucao} atraso={atraso} />

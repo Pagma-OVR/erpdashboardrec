@@ -4,3 +4,8 @@
 - [x] Andamento das notas de devolução (emitida → enviada → creditada → concluída)
 - [ ] Testar fluxo completo após aceitar o rascunho (cargas e andamento das notas só existem depois disso)
 - [ ] Futuro: agendamento prévio de cargas; cadastro de fornecedores no menu
+
+## Redesenho MamboDock
+- [ ] Aplicar identidade Mambo, tipografia, modo claro/escuro/doca e navegação recolhível
+- [ ] Redesenhar indicadores, quadro de cargas e telas de devolução sem mudar regras
+- [ ] Validar dados reais, exemplos/pior caso e telas de desktop/celular

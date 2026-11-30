@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,23 +22,7 @@ import {
 } from "@/lib/notas";
 
 export const Route = createFileRoute("/_authenticated/notas/lote")({
-  head: () => ({
-    meta: [
-      { title: "Importar notas por foto — Recebimento Fiscal" },
-      {
-        name: "description",
-        content:
-          "Envie várias fotos ou PDFs de notas fiscais de devolução de uma só vez: a IA lê os dados e cadastra tudo em lote.",
-      },
-      { property: "og:title", content: "Importar notas por foto" },
-      {
-        property: "og:description",
-        content: "Cadastro em massa de notas fiscais a partir de fotos, com leitura automática por IA.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => pageHead("Notas por foto", "Importe fotos e PDFs de notas fiscais de devolução, revise a leitura por IA e cadastre em lote."),
   component: LoteNotas,
 });
 
@@ -107,7 +92,7 @@ function LoteNotas() {
     try {
       const dados = await analisarNotaFiscal(item.file);
       const match = dados.fornecedor
-        ? fornecedores.find((fn) => normalizarFornecedor(fn) === normalizarFornecedor(dados.fornecedor!))
+        ? fornecedores.find((fn) => normalizarFornecedor(fn) === normalizarFornecedor(dados.fornecedor ?? ""))
         : undefined;
       patch(item.id, {
         estado: "pronto",
@@ -247,18 +232,18 @@ function LoteNotas() {
           setDragOver(false);
           adicionar(e.dataTransfer.files);
         }}
-        className={`rounded-xl border-2 border-dashed p-8 text-center transition-colors ${
-          dragOver ? "border-primary bg-primary/5" : "border-border bg-card"
+        className={`rounded-lg border-2 border-dashed px-4 py-10 sm:p-12 text-center transition-colors ${
+          dragOver ? "border-primary bg-primary/5" : "border-primary/30 bg-card"
         }`}
       >
-        <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-3" />
+        <Camera className="h-12 w-12 mx-auto text-primary mb-4" />
         <p className="text-sm font-medium">Arraste as fotos das notas aqui</p>
         <p className="text-xs text-muted-foreground mt-1">PDF ou imagens · até 20 MB por arquivo</p>
         <div className="flex flex-wrap justify-center gap-2 mt-4">
           <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
             <Upload className="h-4 w-4 mr-1.5" /> Selecionar arquivos
           </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => cameraRef.current?.click()}>
+          <Button type="button" size="lg" onClick={() => cameraRef.current?.click()}>
             <Camera className="h-4 w-4 mr-1.5" /> Tirar foto
           </Button>
         </div>
@@ -312,13 +297,13 @@ function LoteNotas() {
           <ul className="space-y-3">
             {itens.map((item) => (
               <li key={item.id} className="rounded-xl border bg-card p-3 sm:p-4 shadow-sm">
-                <div className="flex gap-3">
-                  <div className="h-20 w-16 shrink-0 rounded-md border bg-muted overflow-hidden flex items-center justify-center">
+                <div className="grid gap-3 sm:grid-cols-[96px_minmax(0,1fr)]">
+                  <div className="h-32 w-24 shrink-0 rounded-md border bg-muted overflow-hidden flex items-center justify-center">
                     {item.preview ? (
                       <img
                         src={item.preview}
                         alt={`Pré-visualização da nota fiscal ${item.numero || item.file.name}`}
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-contain"
                       />
                     ) : (
                       <span className="text-[10px] text-muted-foreground px-1 text-center">PDF</span>
@@ -392,7 +377,7 @@ function LoteNotas() {
                         variant="link"
                         size="sm"
                         className="h-auto p-0 text-xs"
-                        onClick={() => navigate({ to: "/notas/$id", params: { id: item.notaId! } })}
+                        onClick={() => { if (item.notaId) navigate({ to: "/notas/$id", params: { id: item.notaId } }); }}
                       >
                         Ver nota cadastrada
                       </Button>

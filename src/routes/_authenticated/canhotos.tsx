@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -50,16 +51,7 @@ import { Badge } from "@/components/ui/badge";
 import { listarFornecedores, normalizarFornecedor, formatDate, normalizeSearch, sanitizeNumeroNota, NUMERO_NOTA_MAX } from "@/lib/notas";
 
 export const Route = createFileRoute("/_authenticated/canhotos")({
-  head: () => ({
-    meta: [
-      { title: "Canhotos Retidos — NotaFiscal" },
-      {
-        name: "description",
-        content:
-          "Controle de fornecedores com canhoto retido, devolução pendente e pagamento do processo de descarga.",
-      },
-    ],
-  }),
+  head: () => pageHead("Canhotos retidos", "Controle canhotos retidos, devoluções pendentes e pagamentos do recebimento MamboDock."),
   component: CanhotosPage,
 });
 
@@ -418,11 +410,11 @@ function CanhotosPage() {
                     </td>
                     <td className="py-3 px-3">
                       {c.status === "pendente" ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-warning">
                           <AlertCircle className="h-3.5 w-3.5" /> Pendente
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
                           <CheckCircle2 className="h-3.5 w-3.5" /> Resolvido
                         </span>
                       )}
@@ -637,7 +629,7 @@ function StatCard({
 }) {
   const toneClass =
     tone === "warn"
-      ? "text-amber-600"
+      ? "text-warning"
       : tone === "info"
         ? "text-primary"
         : "text-foreground";
