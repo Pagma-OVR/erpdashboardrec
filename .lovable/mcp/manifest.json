@@ -17,31 +17,6 @@
     },
     "tools": [
       {
-        "name": "search_catalogo",
-        "title": "Buscar produto no catálogo",
-        "description": "Busca produtos no Catálogo por SKU, EAN, DUN ou trecho da descrição. Retorna até 20 resultados.",
-        "annotations": {
-          "readOnlyHint": true,
-          "idempotentHint": true,
-          "openWorldHint": false
-        },
-        "inputSchema": {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "type": "object",
-          "properties": {
-            "termo": {
-              "type": "string",
-              "minLength": 1,
-              "description": "Termo de busca: SKU, EAN, DUN ou parte da descrição."
-            }
-          },
-          "required": [
-            "termo"
-          ]
-        },
-        "outputSchema": null
-      },
-      {
         "name": "list_cargas",
         "title": "Listar cargas",
         "description": "Lista as cargas de recebimento (veículo/fornecedor) com etapa atual e horários, mais recentes primeiro.",
