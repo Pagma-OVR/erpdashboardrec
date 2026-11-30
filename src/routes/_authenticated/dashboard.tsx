@@ -1,497 +1,145 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import {
-  FileText,
-  Building2,
-  RotateCcw,
-  Plus,
-  ArrowRight,
-  Receipt,
-  DollarSign,
-  Calendar,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-} from "lucide-react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-  type TooltipProps,
-} from "recharts";
-
-function abreviarFornecedor(nome: string, max = 18): string {
-  const limpo = nome.trim();
-  if (limpo.length <= max) return limpo;
-  const palavras = limpo.split(/\s+/);
-  if (palavras.length > 1) {
-    const primeiras = palavras.slice(0, 2).join(" ");
-    if (primeiras.length <= max) return primeiras + "…";
-  }
-  return limpo.slice(0, max - 1) + "…";
-}
-
-function diasDesde(dataISO: string): number {
-  const t = new Date(dataISO.length <= 10 ? dataISO + "T00:00:00" : dataISO).getTime();
-  return Math.max(0, Math.floor((Date.now() - t) / (24 * 60 * 60 * 1000)));
-}
-
-import { supabase } from "@/integrations/supabase/client";
+import { Truck, Building2, FileText, Package, Clock, Timer, Warehouse, CheckCircle2, DollarSign, Receipt } from "lucide-react";
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from "recharts";
 import { Button } from "@/components/ui/button";
-import { formatDate, formatDateTime, type Nota } from "@/lib/notas";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { indicadoresService } from "@/services";
+import { formatMinutos } from "@/lib/cargas";
+import { PainelFiscal } from "@/components/painel-fiscal";
+import { cn } from "@/lib/utils";
 
-type CanhotoLite = {
-  id: string;
-  fornecedor: string;
-  status: string;
-  devolucao_pendente: boolean;
-  pagamento_pendente: boolean;
-  data_retencao: string;
-  valor: number | null;
-};
-
-type PagamentoLite = {
-  id: string;
-  fornecedor_id: string | null;
-  valor: number;
-  status: string;
-  vencimento: string | null;
-};
+const PERIODOS = { hoje: "Hoje", "7d": "7 dias", "30d": "30 dias", mes: "Este mês" } as const;
+type Periodo = keyof typeof PERIODOS;
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({
-    meta: [
-      { title: "Dashboard — NotaFiscal" },
-      { name: "description", content: "Visão geral das suas notas fiscais de devolução." },
-    ],
+  validateSearch: (s: Record<string, unknown>): { periodo?: string; aba?: string } => ({
+    ...(typeof s["periodo"] === "string" ? { periodo: s["periodo"] } : {}),
+    ...(typeof s["aba"] === "string" ? { aba: s["aba"] } : {}),
   }),
+  head: () => ({ meta: [{ title: "Painel do Recebimento — NotaFiscal" }, { name: "description", content: "Indicadores do recebimento e controle fiscal." }] }),
   component: Dashboard,
 });
 
+function intervalo(p: Periodo) {
+  const ate = new Date();
+  const desde = new Date();
+  desde.setHours(0, 0, 0, 0);
+  if (p === "7d") desde.setDate(desde.getDate() - 6);
+  if (p === "30d") desde.setDate(desde.getDate() - 29);
+  if (p === "mes") desde.setDate(1);
+  return { desde: desde.toISOString(), ate: ate.toISOString() };
+}
+
 function Dashboard() {
-  const { data, isLoading } = useQuery({
-    queryKey: ["notas", "all"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("notas_fiscais")
-        .select("*")
-        .order("data_cadastro", { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as Nota[];
-    },
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const periodo: Periodo = search.periodo && search.periodo in PERIODOS ? (search.periodo as Periodo) : "7d";
+  const aba = search.aba === "fiscal" ? "fiscal" : "recebimento";
+  const { desde, ate } = intervalo(periodo);
+  const { data: d, isLoading } = useQuery({
+    queryKey: ["cargas", "painel", periodo],
+    queryFn: () => indicadoresService.painel(desde, ate),
+    enabled: aba === "recebimento",
   });
-
-  const { data: canhotos = [] } = useQuery<CanhotoLite[]>({
-    queryKey: ["canhotos", "dashboard"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("canhotos_retidos")
-        .select("id, fornecedor, status, devolucao_pendente, pagamento_pendente, data_retencao, valor");
-      if (error) return [];
-      return (data ?? []) as CanhotoLite[];
-    },
-  });
-
-  const { data: pagamentos = [] } = useQuery<PagamentoLite[]>({
-    queryKey: ["pagamentos", "dashboard"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("pagamentos")
-        .select("id, fornecedor_id, valor, status, vencimento");
-      if (error) return [];
-      return (data ?? []) as PagamentoLite[];
-    },
-  });
-
-  const notas = data ?? [];
-  const totalNotas = notas.length;
-  const fornecedoresSet = new Set(notas.map((n) => n.fornecedor.trim().toLowerCase()));
-  const totalFornecedores = fornecedoresSet.size;
-
-  // Devoluções por mês (últimos 6 meses)
-  const now = new Date();
-  const meses: { key: string; label: string; total: number }[] = [];
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    meses.push({
-      key,
-      label: d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""),
-      total: 0,
-    });
-  }
-  notas.forEach((n) => {
-    const d = new Date(n.data_emissao + "T00:00:00");
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    const m = meses.find((x) => x.key === key);
-    if (m) m.total++;
-  });
-  const totalMesAtual = meses[meses.length - 1]?.total ?? 0;
-
-  // Por fornecedor (top 6)
-  const porFornecedor = Object.entries(
-    notas.reduce<Record<string, number>>((acc, n) => {
-      acc[n.fornecedor] = (acc[n.fornecedor] ?? 0) + 1;
-      return acc;
-    }, {}),
-  )
-    .map(([fornecedor, total]) => ({ fornecedor, total }))
-    .sort((a, b) => b.total - a.total)
-    .slice(0, 6);
-
-  const ultimas = notas.slice(0, 5);
-
-  // Indicadores operacionais
-  const hojeStr = new Date().toISOString().slice(0, 10);
-  const mesStr = hojeStr.slice(0, 7);
-  const notasHoje = notas.filter((n) => (n.data_emissao ?? "").slice(0, 10) === hojeStr).length;
-  const notasMes = notas.filter((n) => (n.data_cadastro ?? "").slice(0, 7) === mesStr).length;
-  const canhotosPendentes = canhotos.filter((c) => c.status === "pendente");
-  const pagamentosPendentesCanhoto = canhotosPendentes.filter((c) => c.pagamento_pendente);
-  const devolucoesPendentesCanhoto = canhotosPendentes.filter((c) => c.devolucao_pendente);
-  const valorCanhotosRetidos = canhotosPendentes.reduce((acc, c) => acc + (Number(c.valor) || 0), 0);
-  const canhotoMaisAntigoDias = canhotosPendentes.reduce(
-    (max, c) => Math.max(max, diasDesde(c.data_retencao)),
-    0,
-  );
-  const fornecedorTopMes = Object.entries(
-    notas
-      .filter((n) => (n.data_cadastro ?? "").slice(0, 7) === mesStr)
-      .reduce<Record<string, number>>((acc, n) => {
-        acc[n.fornecedor] = (acc[n.fornecedor] ?? 0) + 1;
-        return acc;
-      }, {}),
-  )
-    .map(([fornecedor, total]) => ({ fornecedor, total }))
-    .sort((a, b) => b.total - a.total)[0];
-
-  // "O que precisa da minha atenção hoje"
-  type Atencao = {
-    id: string;
-    titulo: string;
-    subtitulo: string;
-    dias: number;
-    prioridade: "urgente" | "atencao";
-    href: string;
-  };
-  const atencao: Atencao[] = canhotosPendentes.map((c) => {
-    const dias = diasDesde(c.data_retencao);
-    const pendencias: string[] = [];
-    if (c.devolucao_pendente) pendencias.push("devolução");
-    if (c.pagamento_pendente) pendencias.push("pagamento");
-    const motivo =
-      pendencias.length === 0
-        ? "Canhoto retido"
-        : `Aguardando ${pendencias.join(" e ")}`;
-    return {
-      id: `canhoto-${c.id}`,
-      titulo: motivo,
-      subtitulo: `${c.fornecedor} • retido ${formatDate(c.data_retencao)}`,
-      dias,
-      prioridade: dias > 7 ? "urgente" : "atencao",
-      href: "/canhotos",
-    };
-  });
-
-  // Ordena da mais antiga para a mais recente
-  atencao.sort((a, b) => b.dias - a.dias);
-  const atencaoLista = atencao.slice(0, 8);
-
-
 
   return (
-    <div className="space-y-6">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:justify-between">
+    <Tabs value={aba} onValueChange={(v) => navigate({ to: ".", search: (p) => ({ ...p, aba: v }) })} className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight truncate">Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Resumo das suas notas fiscais de devolução
-          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Painel do Recebimento</h1>
+          <p className="text-sm text-muted-foreground mt-1">Cargas, tempos e devoluções do setor</p>
         </div>
-        <Button asChild size="lg" className="shrink-0">
-          <Link to="/notas/nova">
-            <Plus className="h-4 w-4 mr-1.5" /> Nova nota
-          </Link>
-        </Button>
+        <TabsList>
+          <TabsTrigger value="recebimento">Recebimento</TabsTrigger>
+          <TabsTrigger value="fiscal">Fiscal</TabsTrigger>
+        </TabsList>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Notas hoje" value={notasHoje} hint="Emitidas hoje" icon={Calendar} accent="primary" loading={isLoading} />
-        <StatCard label="Notas no mês" value={notasMes} icon={FileText} accent="chart-2" loading={isLoading} />
-        <StatCard label="Canhotos retidos" value={canhotosPendentes.length} icon={Receipt} accent="chart-3" loading={isLoading} />
-        <StatCard
-          label="Devoluções pendentes"
-          value={devolucoesPendentesCanhoto.length}
-          hint="Canhotos aguardando devolução"
-          icon={RotateCcw}
-          accent="chart-3"
-          loading={isLoading}
-        />
-        <StatCard
-          label="Pagamentos pendentes"
-          value={pagamentosPendentesCanhoto.length}
-          hint="Canhotos aguardando pagamento"
-          icon={DollarSign}
-          accent="chart-4"
-          loading={isLoading}
-        />
-        <StatCard
-          label="Valor em canhotos retidos"
-          value={valorCanhotosRetidos.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-          hint="Total retido no momento"
-          icon={DollarSign}
-          accent="chart-4"
-          loading={isLoading}
-        />
-        <StatCard
-          label="Canhoto mais antigo"
-          value={canhotoMaisAntigoDias}
-          hint={canhotoMaisAntigoDias > 0 ? "dias em aberto" : "sem pendências"}
-          icon={AlertTriangle}
-          accent="chart-3"
-          loading={isLoading}
-        />
-        <StatCard
-          label="Fornecedor top do mês"
-          value={fornecedorTopMes?.total ?? 0}
-          hint={fornecedorTopMes?.fornecedor ?? "—"}
-          icon={Building2}
-          accent="primary"
-          loading={isLoading}
-        />
-      </div>
-
-      <ChartCard
-        title="O que precisa da minha atenção hoje"
-        subtitle="Ordenado da pendência mais antiga para a mais recente"
-      >
-        {atencaoLista.length === 0 ? (
-          <div className="py-8 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
-            <CheckCircle2 className="h-6 w-6 text-emerald-500" />
-            Tudo em dia. Nenhum item pendente no momento.
-          </div>
-        ) : (
-          <ul className="divide-y">
-            {atencaoLista.map((a) => {
-              const cor =
-                a.prioridade === "urgente"
-                  ? "bg-red-500"
-                  : "bg-amber-500";
-              const Icon = a.prioridade === "urgente" ? AlertTriangle : Clock;
-              return (
-                <li key={a.id}>
-                  <a
-                    href={a.href}
-                    className="flex items-center gap-3 py-3 px-1 -mx-1 rounded-lg hover:bg-accent/40 transition-colors"
-                  >
-                    <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${cor}`} aria-hidden />
-                    <Icon className={`h-4 w-4 shrink-0 ${a.prioridade === "urgente" ? "text-red-500" : "text-amber-500"}`} />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-medium truncate">{a.titulo}</div>
-                      <div className="text-xs text-muted-foreground truncate">{a.subtitulo}</div>
-                    </div>
-                    <div className="text-right text-xs shrink-0">
-                      <div className={`font-semibold ${a.prioridade === "urgente" ? "text-red-500" : "text-amber-600"}`}>
-                        {a.dias === 0 ? "hoje" : `${a.dias}d`}
-                      </div>
-                      <div className="text-muted-foreground">em aberto</div>
-                    </div>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </ChartCard>
-
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ChartCard title="Devoluções por mês" subtitle="Últimos 6 meses">
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={meses}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    background: "var(--color-card)",
-                    border: "1px solid var(--color-border)",
-                    borderRadius: 8,
-                    fontSize: 12,
-                  }}
-                />
-                <Bar dataKey="total" fill="var(--color-primary)" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </ChartCard>
-
-        <ChartCard title="Devoluções por fornecedor" subtitle="Top 6 — passe o mouse para ver o nome completo">
-          <div className="h-64">
-            {porFornecedor.length === 0 ? (
-              <EmptyChart />
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={porFornecedor.map((f) => ({ ...f, label: abreviarFornecedor(f.fornecedor) }))}
-                  layout="vertical"
-                  margin={{ left: 10 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" horizontal={false} />
-                  <XAxis type="number" allowDecimals={false} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="label" width={120} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    cursor={{ fill: "var(--color-accent)", opacity: 0.3 }}
-                    contentStyle={{
-                      background: "var(--color-card)",
-                      border: "1px solid var(--color-border)",
-                      borderRadius: 8,
-                      fontSize: 12,
-                    }}
-                    content={<FornecedorTooltip />}
-                  />
-                  <Bar dataKey="total" fill="var(--color-chart-2)" radius={[0, 6, 6, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </ChartCard>
-      </div>
-
-      <ChartCard
-        title="Últimas notas cadastradas"
-        subtitle="As 5 mais recentes"
-        action={
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/notas">
-              Ver todas <ArrowRight className="h-3.5 w-3.5 ml-1" />
-            </Link>
-          </Button>
-        }
-      >
-        {ultimas.length === 0 ? (
-          <div className="py-12 text-center text-sm text-muted-foreground">
-            Nenhuma nota cadastrada ainda.{" "}
-            <Link to="/notas/nova" className="text-primary font-medium hover:underline">
-              Cadastrar a primeira
-            </Link>
-          </div>
-        ) : (
-          <ul className="divide-y">
-            {ultimas.map((n) => (
-              <li key={n.id}>
-                <Link to="/notas/$id" params={{ id: n.id }} className="flex items-center gap-4 py-3 px-1 -mx-1 rounded-lg hover:bg-accent/40 transition-colors">
-                  <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary shrink-0">
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-medium truncate">{n.fornecedor}</span>
-                      {n.numero_nota && (
-                        <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
-                          NF {n.numero_nota}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs text-muted-foreground truncate">{n.motivo_devolucao}</div>
-                  </div>
-                  <div className="text-right text-xs text-muted-foreground shrink-0">
-                    <div>Emissão {formatDate(n.data_emissao)}</div>
-                    <div className="mt-0.5">Cadastro {formatDateTime(n.data_cadastro)}</div>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </ChartCard>
-    </div>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  icon: Icon,
-  accent,
-  loading,
-  hint,
-}: {
-  label: string;
-  value: number | string;
-  icon: React.ComponentType<{ className?: string }>;
-  accent: "primary" | "chart-2" | "chart-3" | "chart-4";
-  loading?: boolean;
-  hint?: string;
-}) {
-  const accentBg: Record<string, string> = {
-    primary: "bg-primary/10 text-primary",
-    "chart-2": "bg-[color:var(--color-chart-2)]/15 text-[color:var(--color-chart-2)]",
-    "chart-3": "bg-[color:var(--color-chart-3)]/15 text-[color:var(--color-chart-3)]",
-    "chart-4": "bg-[color:var(--color-chart-4)]/15 text-[color:var(--color-chart-4)]",
-  };
-  return (
-    <div className="rounded-xl border bg-card p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-sm text-muted-foreground truncate">{label}</div>
-          <div className="text-3xl font-bold mt-1">{loading ? "—" : value}</div>
-          {hint && <div className="text-xs text-muted-foreground truncate mt-1">{hint}</div>}
+      <TabsContent value="recebimento" className="space-y-6">
+        <div className="flex flex-wrap items-center gap-2">
+          {(Object.keys(PERIODOS) as Periodo[]).map((p) => (
+            <Button key={p} size="sm" variant={p === periodo ? "default" : "outline"} onClick={() => navigate({ to: ".", search: (s) => ({ ...s, periodo: p }) })}>
+              {PERIODOS[p]}
+            </Button>
+          ))}
+          <Button size="sm" variant="ghost" asChild className="ml-auto"><Link to="/patio"><Warehouse className="h-4 w-4 mr-1" /> Ver pátio</Link></Button>
         </div>
-        <div className={`grid h-10 w-10 place-items-center rounded-lg shrink-0 ${accentBg[accent]}`}>
-          <Icon className="h-5 w-5" />
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Kpi label="Cargas recebidas" value={d?.totalCargas} icon={Truck} loading={isLoading} />
+          <Kpi label="Fornecedores recebidos" value={d?.fornecedoresRecebidos} icon={Building2} loading={isLoading} />
+          <Kpi label="Notas fiscais" value={d?.totalNotas} icon={FileText} loading={isLoading} />
+          <Kpi label="Volumes recebidos" value={d?.volumes.toLocaleString("pt-BR")} icon={Package} loading={isLoading} />
+          <Kpi label="Tratativa fiscal média" hint="Chegada → liberação da doca" value={formatMinutos(d?.mediaTratativa)} icon={Clock} loading={isLoading} />
+          <Kpi label="Conferência média" value={formatMinutos(d?.mediaConferencia)} icon={Timer} loading={isLoading} />
+          <Kpi label="Tempo médio de pátio" value={formatMinutos(d?.mediaPatio)} icon={Warehouse} loading={isLoading} />
+          <Kpi label="Cargas sem divergência" value={d?.otif == null ? "—" : `${d.otif}%`} icon={CheckCircle2} loading={isLoading} />
+          <Kpi label="Valor recusado" value={d?.valorRecusado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} icon={DollarSign} loading={isLoading} />
+          <Kpi label="Canhotos pendentes" hint="Em cargas finalizadas" value={d?.canhotosPendentes} icon={Receipt} loading={isLoading} />
         </div>
-      </div>
-    </div>
-  );
-}
 
-function ChartCard({
-  title,
-  subtitle,
-  children,
-  action,
-}: {
-  title: string;
-  subtitle?: string;
-  children: React.ReactNode;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-xl border bg-card p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-3 mb-4">
-        <div className="min-w-0">
-          <h3 className="font-semibold truncate">{title}</h3>
-          {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Grafico titulo="Tempos médios por dia (min)" vazio={!d?.porDia.length}>
+            <LineChart data={d?.porDia ?? []}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+              <XAxis dataKey="dia" fontSize={12} /><YAxis fontSize={12} /><Tooltip /><Legend />
+              <Line dataKey="tratativa" name="Tratativa fiscal" stroke="var(--color-chart-1)" strokeWidth={2} />
+              <Line dataKey="conferencia" name="Conferência" stroke="var(--color-chart-2)" strokeWidth={2} />
+            </LineChart>
+          </Grafico>
+          <Grafico titulo="Fornecedores com mais recusas" vazio={!d?.ofensores.length}>
+            <BarChart data={d?.ofensores ?? []} layout="vertical" margin={{ left: 20 }}>
+              <XAxis type="number" allowDecimals={false} fontSize={12} /><YAxis type="category" dataKey="nome" width={120} fontSize={11} /><Tooltip />
+              <Bar dataKey="total" name="Recusas" fill="var(--color-destructive)" radius={4} />
+            </BarChart>
+          </Grafico>
+          <Grafico titulo="Motivos de devolução" vazio={!d?.motivos.length}>
+            <BarChart data={d?.motivos ?? []} layout="vertical" margin={{ left: 20 }}>
+              <XAxis type="number" allowDecimals={false} fontSize={12} /><YAxis type="category" dataKey="nome" width={150} fontSize={11} /><Tooltip />
+              <Bar dataKey="total" name="Ocorrências" fill="var(--color-chart-4)" radius={4} />
+            </BarChart>
+          </Grafico>
+          <Grafico titulo="Conferência média por tipo de veículo (min)" vazio={!d?.porVeiculo.length}>
+            <BarChart data={d?.porVeiculo ?? []}>
+              <XAxis dataKey="nome" fontSize={12} /><YAxis fontSize={12} /><Tooltip />
+              <Bar dataKey="minutos" name="Minutos" fill="var(--color-chart-2)" radius={4} />
+            </BarChart>
+          </Grafico>
+          <Grafico titulo="Conferência média por conferente (min)" vazio={!d?.porConferente.length}>
+            <BarChart data={d?.porConferente ?? []}>
+              <XAxis dataKey="nome" fontSize={12} /><YAxis fontSize={12} /><Tooltip />
+              <Bar dataKey="minutos" name="Minutos" fill="var(--color-chart-3)" radius={4} />
+            </BarChart>
+          </Grafico>
         </div>
-        {action}
+      </TabsContent>
+
+      <TabsContent value="fiscal"><PainelFiscal /></TabsContent>
+    </Tabs>
+  );
+}
+
+function Kpi({ label, value, hint, icon: Icon, loading }: { label: string; value: string | number | undefined | null; hint?: string; icon: React.ComponentType<{ className?: string }>; loading: boolean }) {
+  return (
+    <div className="rounded-xl border bg-card p-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+        <p className="text-xs font-medium text-muted-foreground">{label}</p>
+        <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
       </div>
-      {children}
+      <p className={cn("mt-2 text-2xl font-bold tabular-nums", loading && "animate-pulse text-muted-foreground")}>{loading ? "…" : (value ?? "—")}</p>
+      {hint && <p className="text-xs text-muted-foreground mt-1">{hint}</p>}
     </div>
   );
 }
 
-function FornecedorTooltip({ active, payload }: TooltipProps<number, string>) {
-  if (!active || !payload || !payload.length) return null;
-  const p = payload[0].payload as { fornecedor: string; total: number };
+function Grafico({ titulo, vazio, children }: { titulo: string; vazio: boolean; children: React.ReactElement }) {
   return (
-    <div className="rounded-lg border bg-card px-3 py-2 shadow-sm text-xs max-w-[240px]">
-      <div className="font-medium break-words whitespace-normal">{p.fornecedor}</div>
-      <div className="text-muted-foreground mt-0.5">{p.total} devolução{p.total === 1 ? "" : "es"}</div>
-    </div>
-  );
-}
-
-function EmptyChart() {
-  return (
-    <div className="h-full grid place-items-center text-sm text-muted-foreground">
-      Sem dados ainda.
-    </div>
+    <section className="rounded-xl border bg-card p-5">
+      <h2 className="font-semibold mb-4">{titulo}</h2>
+      <div className="h-64">
+        {vazio ? <p className="flex h-full items-center justify-center text-sm text-muted-foreground">Sem dados no período</p> : <ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer>}
+      </div>
+    </section>
   );
 }

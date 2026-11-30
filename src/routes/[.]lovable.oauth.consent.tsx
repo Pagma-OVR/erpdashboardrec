@@ -84,7 +84,7 @@ function Consent() {
           <h1 className="text-xl font-semibold">Conectar {clientName} à sua conta</h1>
           <p className="text-sm text-muted-foreground mt-2">
             Isso permitirá que <strong>{clientName}</strong> use este ERP como você — consultando o
-            catálogo, notas fiscais e ocorrências de troca e avaria da sua conta.
+            catálogo, notas fiscais e cargas de recebimento da sua conta.
           </p>
           <p className="text-xs text-muted-foreground mt-3">
             As permissões e regras de acesso do sistema continuam sendo aplicadas normalmente.

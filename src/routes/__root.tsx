@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "sonner";
@@ -36,7 +37,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
@@ -79,27 +80,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "NotaFiscal — Gestão de Devoluções e Avarias" },
+      { title: "NotaFiscal — Controle Fiscal e Recebimento" },
       {
         name: "description",
         content:
-          "Plataforma para organizar notas fiscais de devolução, gerenciar paletes de expedição, controlar avarias e validar recebimentos do Consinco em um só lugar.",
+          "Central do recebimento: controle de cargas no pátio, notas fiscais, devoluções no ato, canhotos e validação Consinco em um só lugar.",
       },
       { name: "author", content: "NotaFiscal" },
       { property: "og:site_name", content: "NotaFiscal" },
-      { property: "og:title", content: "NotaFiscal — Gestão de Devoluções e Avarias" },
+      { property: "og:title", content: "NotaFiscal — Controle Fiscal e Recebimento" },
       {
         property: "og:description",
         content:
-          "Plataforma para organizar notas fiscais de devolução, gerenciar paletes de expedição e controlar avarias.",
+          "Controle de cargas no pátio, notas fiscais, devoluções e canhotos do recebimento.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "NotaFiscal — Gestão de Devoluções e Avarias" },
+      { name: "twitter:title", content: "NotaFiscal — Controle Fiscal e Recebimento" },
       {
         name: "twitter:description",
         content:
-          "Plataforma para organizar notas fiscais de devolução, gerenciar paletes de expedição e controlar avarias.",
+          "Controle de cargas no pátio, notas fiscais, devoluções e canhotos do recebimento.",
       },
     ],
     links: [

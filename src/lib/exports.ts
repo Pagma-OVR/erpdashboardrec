@@ -3,51 +3,6 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { Nota } from "./notas";
 import { formatDate, formatDateTime } from "./notas";
-import {
-  STATUS_LABEL,
-  DESTINO_LABEL,
-  ORIGEM_LABEL,
-  diasEmAberto,
-  diasUltimaMovimentacao,
-  type Avaria,
-} from "@/services/avarias.service";
-
-export function exportAvariasToExcel(avarias: Avaria[]) {
-  const rows = avarias.map((a) => ({
-    "Data de Registro": formatDateTime(a.data_registro),
-    Produto: a.produto,
-    SKU: a.sku ?? "",
-    EAN: a.ean ?? "",
-    DUN: a.dun ?? "",
-    Categoria: a.categoria ?? "",
-    Fornecedor: a.fornecedor,
-    "Qtd. Total": a.quantidade_total,
-    "Qtd. Aproveitável": a.quantidade_aproveitavel,
-    "Qtd. Descarte": a.quantidade_descarte,
-    Origem: ORIGEM_LABEL[a.origem],
-    "Destino Previsto": DESTINO_LABEL[a.destino_previsto],
-    Status: STATUS_LABEL[a.status],
-    Motivo: a.motivo ?? "",
-    Responsável: a.responsavel ?? "",
-    Observações: a.observacoes ?? "",
-    "Dias em Aberto": diasEmAberto(a),
-    "Dias desde Última Movimentação": diasUltimaMovimentacao(a),
-    "Última Movimentação": formatDateTime(a.ultima_movimentacao),
-    "Finalizada em": a.finalizada_em ? formatDateTime(a.finalizada_em) : "",
-  }));
-  const ws = XLSX.utils.json_to_sheet(rows);
-  ws["!cols"] = [
-    { wch: 18 }, { wch: 40 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 18 },
-    { wch: 28 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 22 }, { wch: 24 },
-    { wch: 20 }, { wch: 28 }, { wch: 20 }, { wch: 32 }, { wch: 14 }, { wch: 22 },
-    { wch: 18 }, { wch: 18 },
-  ];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Troca e Avaria");
-  XLSX.writeFile(wb, `troca-avaria-${new Date().toISOString().slice(0, 10)}.xlsx`);
-}
-
-
 export function exportToExcel(notas: Nota[]) {
   const rows = notas.map((n) => ({
     Fornecedor: n.fornecedor,

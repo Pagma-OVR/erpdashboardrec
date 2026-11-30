@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, FileText, Plus, LogOut, Menu, X, Receipt, UserCog, PackageX, Package, FileWarning, ClipboardCheck, Camera } from "lucide-react";
+import { LayoutDashboard, FileText, Plus, LogOut, Menu, X, Receipt, UserCog, PackageX, Package, FileWarning, ClipboardCheck, Camera, Truck, Warehouse } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -13,14 +13,17 @@ type NavSection = { label: string; items: NavItem[] };
 const NAV_SECTIONS: NavSection[] = [
   {
     label: "Visão Geral",
-    items: [{ label: "Dashboard", to: "/dashboard", icon: LayoutDashboard }],
+    items: [
+      { label: "Painel", to: "/dashboard", icon: LayoutDashboard },
+      { label: "Pátio", to: "/patio", icon: Warehouse },
+    ],
   },
   {
-    label: "Recebimento Fiscal",
+    label: "Recebimento",
     items: [
+      { label: "Cargas", to: "/cargas", icon: Truck },
       { label: "Registrar Nota", to: "/notas/nova", icon: Plus },
       { label: "Notas por Foto", to: "/notas/lote", icon: Camera },
-
       { label: "Notas Fiscais", to: "/notas", icon: FileText },
       { label: "Validar Consinco", to: "/notas/validar", icon: ClipboardCheck },
       { label: "Pendências", to: "/notas/pendencias", icon: FileWarning },
@@ -28,16 +31,12 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    label: "Troca e Avaria",
-    items: [
-      { label: "Paletes de Expedição", to: "/paletes", icon: PackageX },
-    ],
+    label: "Devoluções",
+    items: [{ label: "Devoluções no ato", to: "/devolucoes", icon: PackageX }],
   },
   {
     label: "Cadastros",
-    items: [
-      { label: "Catálogo de Produtos", to: "/catalogo", icon: Package },
-    ],
+    items: [{ label: "Catálogo de Produtos", to: "/catalogo", icon: Package }],
   },
   {
     label: "Configurações",
