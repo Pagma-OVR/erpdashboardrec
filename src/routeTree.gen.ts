@@ -19,17 +19,10 @@ import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedCanhotosRouteImport } from './routes/_authenticated/canhotos'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
-import { Route as AuthenticatedDevolucoesRouteImport } from './routes/_authenticated/devolucoes'
-import { Route as AuthenticatedPatioRouteImport } from './routes/_authenticated/patio'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
+import { Route as AuthenticatedRecebimentoRouteImport } from './routes/_authenticated/recebimento'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
-import { Route as AuthenticatedCargasIndexRouteImport } from './routes/_authenticated/cargas.index'
-import { Route as AuthenticatedCargasIdRouteImport } from './routes/_authenticated/cargas.$id'
-import { Route as AuthenticatedCargasNovaRouteImport } from './routes/_authenticated/cargas.nova'
-import { Route as AuthenticatedCatalogoIndexRouteImport } from './routes/_authenticated/catalogo.index'
-import { Route as AuthenticatedCatalogoIdRouteImport } from './routes/_authenticated/catalogo.$id'
-import { Route as AuthenticatedCatalogoSincronizarRouteImport } from './routes/_authenticated/catalogo.sincronizar'
 import { Route as AuthenticatedNotasIndexRouteImport } from './routes/_authenticated/notas.index'
 import { Route as AuthenticatedNotasLoteRouteImport } from './routes/_authenticated/notas.lote'
 import { Route as AuthenticatedNotasNovaRouteImport } from './routes/_authenticated/notas.nova'
@@ -89,21 +82,17 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedDevolucoesRoute = AuthenticatedDevolucoesRouteImport.update({
-  id: '/devolucoes',
-  path: '/devolucoes',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedPatioRoute = AuthenticatedPatioRouteImport.update({
-  id: '/patio',
-  path: '/patio',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
   id: '/perfil',
   path: '/perfil',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedRecebimentoRoute =
+  AuthenticatedRecebimentoRouteImport.update({
+    id: '/recebimento',
+    path: '/recebimento',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   id: '/.lovable/oauth/consent',
   path: '/.lovable/oauth/consent',
@@ -114,39 +103,6 @@ const Char91DotmcpChar93InvokeToolToolRoute =
     id: '/.mcp/invoke-tool/$tool',
     path: '/.mcp/invoke-tool/$tool',
     getParentRoute: () => rootRouteImport,
-  } as any)
-const AuthenticatedCargasIndexRoute =
-  AuthenticatedCargasIndexRouteImport.update({
-    id: '/cargas/',
-    path: '/cargas/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedCargasIdRoute = AuthenticatedCargasIdRouteImport.update({
-  id: '/cargas/$id',
-  path: '/cargas/$id',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedCargasNovaRoute = AuthenticatedCargasNovaRouteImport.update({
-  id: '/cargas/nova',
-  path: '/cargas/nova',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedCatalogoIndexRoute =
-  AuthenticatedCatalogoIndexRouteImport.update({
-    id: '/catalogo/',
-    path: '/catalogo/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedCatalogoIdRoute = AuthenticatedCatalogoIdRouteImport.update({
-  id: '/catalogo/$id',
-  path: '/catalogo/$id',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedCatalogoSincronizarRoute =
-  AuthenticatedCatalogoSincronizarRouteImport.update({
-    id: '/catalogo/sincronizar',
-    path: '/catalogo/sincronizar',
-    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedNotasIndexRoute = AuthenticatedNotasIndexRouteImport.update({
   id: '/notas/',
@@ -198,21 +154,14 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/canhotos': typeof AuthenticatedCanhotosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/devolucoes': typeof AuthenticatedDevolucoesRoute
-  '/patio': typeof AuthenticatedPatioRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/recebimento': typeof AuthenticatedRecebimentoRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
-  '/cargas/$id': typeof AuthenticatedCargasIdRoute
-  '/cargas/nova': typeof AuthenticatedCargasNovaRoute
-  '/catalogo/$id': typeof AuthenticatedCatalogoIdRoute
-  '/catalogo/sincronizar': typeof AuthenticatedCatalogoSincronizarRoute
   '/notas/lote': typeof AuthenticatedNotasLoteRoute
   '/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/notas/pendencias': typeof AuthenticatedNotasPendenciasRoute
   '/notas/validar': typeof AuthenticatedNotasValidarRoute
-  '/cargas/': typeof AuthenticatedCargasIndexRoute
-  '/catalogo/': typeof AuthenticatedCatalogoIndexRoute
   '/notas/': typeof AuthenticatedNotasIndexRoute
   '/notas/$id/editar': typeof AuthenticatedNotasIdEditarRoute
   '/notas/$id/': typeof AuthenticatedNotasIdIndexRoute
@@ -227,21 +176,14 @@ export interface FileRoutesByTo {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/canhotos': typeof AuthenticatedCanhotosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/devolucoes': typeof AuthenticatedDevolucoesRoute
-  '/patio': typeof AuthenticatedPatioRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/recebimento': typeof AuthenticatedRecebimentoRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
-  '/cargas/$id': typeof AuthenticatedCargasIdRoute
-  '/cargas/nova': typeof AuthenticatedCargasNovaRoute
-  '/catalogo/$id': typeof AuthenticatedCatalogoIdRoute
-  '/catalogo/sincronizar': typeof AuthenticatedCatalogoSincronizarRoute
   '/notas/lote': typeof AuthenticatedNotasLoteRoute
   '/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/notas/pendencias': typeof AuthenticatedNotasPendenciasRoute
   '/notas/validar': typeof AuthenticatedNotasValidarRoute
-  '/cargas': typeof AuthenticatedCargasIndexRoute
-  '/catalogo': typeof AuthenticatedCatalogoIndexRoute
   '/notas': typeof AuthenticatedNotasIndexRoute
   '/notas/$id/editar': typeof AuthenticatedNotasIdEditarRoute
   '/notas/$id': typeof AuthenticatedNotasIdIndexRoute
@@ -258,21 +200,14 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/canhotos': typeof AuthenticatedCanhotosRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
-  '/_authenticated/devolucoes': typeof AuthenticatedDevolucoesRoute
-  '/_authenticated/patio': typeof AuthenticatedPatioRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
+  '/_authenticated/recebimento': typeof AuthenticatedRecebimentoRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
-  '/_authenticated/cargas/$id': typeof AuthenticatedCargasIdRoute
-  '/_authenticated/cargas/nova': typeof AuthenticatedCargasNovaRoute
-  '/_authenticated/catalogo/$id': typeof AuthenticatedCatalogoIdRoute
-  '/_authenticated/catalogo/sincronizar': typeof AuthenticatedCatalogoSincronizarRoute
   '/_authenticated/notas/lote': typeof AuthenticatedNotasLoteRoute
   '/_authenticated/notas/nova': typeof AuthenticatedNotasNovaRoute
   '/_authenticated/notas/pendencias': typeof AuthenticatedNotasPendenciasRoute
   '/_authenticated/notas/validar': typeof AuthenticatedNotasValidarRoute
-  '/_authenticated/cargas/': typeof AuthenticatedCargasIndexRoute
-  '/_authenticated/catalogo/': typeof AuthenticatedCatalogoIndexRoute
   '/_authenticated/notas/': typeof AuthenticatedNotasIndexRoute
   '/_authenticated/notas/$id/editar': typeof AuthenticatedNotasIdEditarRoute
   '/_authenticated/notas/$id/': typeof AuthenticatedNotasIdIndexRoute
@@ -289,21 +224,14 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/canhotos'
     | '/dashboard'
-    | '/devolucoes'
-    | '/patio'
     | '/perfil'
+    | '/recebimento'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
-    | '/cargas/$id'
-    | '/cargas/nova'
-    | '/catalogo/$id'
-    | '/catalogo/sincronizar'
     | '/notas/lote'
     | '/notas/nova'
     | '/notas/pendencias'
     | '/notas/validar'
-    | '/cargas/'
-    | '/catalogo/'
     | '/notas/'
     | '/notas/$id/editar'
     | '/notas/$id/'
@@ -318,21 +246,14 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/canhotos'
     | '/dashboard'
-    | '/devolucoes'
-    | '/patio'
     | '/perfil'
+    | '/recebimento'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
-    | '/cargas/$id'
-    | '/cargas/nova'
-    | '/catalogo/$id'
-    | '/catalogo/sincronizar'
     | '/notas/lote'
     | '/notas/nova'
     | '/notas/pendencias'
     | '/notas/validar'
-    | '/cargas'
-    | '/catalogo'
     | '/notas'
     | '/notas/$id/editar'
     | '/notas/$id'
@@ -348,21 +269,14 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/canhotos'
     | '/_authenticated/dashboard'
-    | '/_authenticated/devolucoes'
-    | '/_authenticated/patio'
     | '/_authenticated/perfil'
+    | '/_authenticated/recebimento'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
-    | '/_authenticated/cargas/$id'
-    | '/_authenticated/cargas/nova'
-    | '/_authenticated/catalogo/$id'
-    | '/_authenticated/catalogo/sincronizar'
     | '/_authenticated/notas/lote'
     | '/_authenticated/notas/nova'
     | '/_authenticated/notas/pendencias'
     | '/_authenticated/notas/validar'
-    | '/_authenticated/cargas/'
-    | '/_authenticated/catalogo/'
     | '/_authenticated/notas/'
     | '/_authenticated/notas/$id/editar'
     | '/_authenticated/notas/$id/'
@@ -453,25 +367,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/devolucoes': {
-      id: '/_authenticated/devolucoes'
-      path: '/devolucoes'
-      fullPath: '/devolucoes'
-      preLoaderRoute: typeof AuthenticatedDevolucoesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/patio': {
-      id: '/_authenticated/patio'
-      path: '/patio'
-      fullPath: '/patio'
-      preLoaderRoute: typeof AuthenticatedPatioRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/perfil': {
       id: '/_authenticated/perfil'
       path: '/perfil'
       fullPath: '/perfil'
       preLoaderRoute: typeof AuthenticatedPerfilRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/recebimento': {
+      id: '/_authenticated/recebimento'
+      path: '/recebimento'
+      fullPath: '/recebimento'
+      preLoaderRoute: typeof AuthenticatedRecebimentoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/.lovable/oauth/consent': {
@@ -487,48 +394,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/.mcp/invoke-tool/$tool'
       preLoaderRoute: typeof Char91DotmcpChar93InvokeToolToolRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/cargas/': {
-      id: '/_authenticated/cargas/'
-      path: '/cargas'
-      fullPath: '/cargas/'
-      preLoaderRoute: typeof AuthenticatedCargasIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/cargas/$id': {
-      id: '/_authenticated/cargas/$id'
-      path: '/cargas/$id'
-      fullPath: '/cargas/$id'
-      preLoaderRoute: typeof AuthenticatedCargasIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/cargas/nova': {
-      id: '/_authenticated/cargas/nova'
-      path: '/cargas/nova'
-      fullPath: '/cargas/nova'
-      preLoaderRoute: typeof AuthenticatedCargasNovaRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/catalogo/': {
-      id: '/_authenticated/catalogo/'
-      path: '/catalogo'
-      fullPath: '/catalogo/'
-      preLoaderRoute: typeof AuthenticatedCatalogoIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/catalogo/$id': {
-      id: '/_authenticated/catalogo/$id'
-      path: '/catalogo/$id'
-      fullPath: '/catalogo/$id'
-      preLoaderRoute: typeof AuthenticatedCatalogoIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/catalogo/sincronizar': {
-      id: '/_authenticated/catalogo/sincronizar'
-      path: '/catalogo/sincronizar'
-      fullPath: '/catalogo/sincronizar'
-      preLoaderRoute: typeof AuthenticatedCatalogoSincronizarRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/notas/': {
       id: '/_authenticated/notas/'
@@ -585,19 +450,12 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCanhotosRoute: typeof AuthenticatedCanhotosRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
-  AuthenticatedDevolucoesRoute: typeof AuthenticatedDevolucoesRoute
-  AuthenticatedPatioRoute: typeof AuthenticatedPatioRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
-  AuthenticatedCargasIdRoute: typeof AuthenticatedCargasIdRoute
-  AuthenticatedCargasNovaRoute: typeof AuthenticatedCargasNovaRoute
-  AuthenticatedCatalogoIdRoute: typeof AuthenticatedCatalogoIdRoute
-  AuthenticatedCatalogoSincronizarRoute: typeof AuthenticatedCatalogoSincronizarRoute
+  AuthenticatedRecebimentoRoute: typeof AuthenticatedRecebimentoRoute
   AuthenticatedNotasLoteRoute: typeof AuthenticatedNotasLoteRoute
   AuthenticatedNotasNovaRoute: typeof AuthenticatedNotasNovaRoute
   AuthenticatedNotasPendenciasRoute: typeof AuthenticatedNotasPendenciasRoute
   AuthenticatedNotasValidarRoute: typeof AuthenticatedNotasValidarRoute
-  AuthenticatedCargasIndexRoute: typeof AuthenticatedCargasIndexRoute
-  AuthenticatedCatalogoIndexRoute: typeof AuthenticatedCatalogoIndexRoute
   AuthenticatedNotasIndexRoute: typeof AuthenticatedNotasIndexRoute
   AuthenticatedNotasIdEditarRoute: typeof AuthenticatedNotasIdEditarRoute
   AuthenticatedNotasIdIndexRoute: typeof AuthenticatedNotasIdIndexRoute
@@ -606,19 +464,12 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCanhotosRoute: AuthenticatedCanhotosRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
-  AuthenticatedDevolucoesRoute: AuthenticatedDevolucoesRoute,
-  AuthenticatedPatioRoute: AuthenticatedPatioRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
-  AuthenticatedCargasIdRoute: AuthenticatedCargasIdRoute,
-  AuthenticatedCargasNovaRoute: AuthenticatedCargasNovaRoute,
-  AuthenticatedCatalogoIdRoute: AuthenticatedCatalogoIdRoute,
-  AuthenticatedCatalogoSincronizarRoute: AuthenticatedCatalogoSincronizarRoute,
+  AuthenticatedRecebimentoRoute: AuthenticatedRecebimentoRoute,
   AuthenticatedNotasLoteRoute: AuthenticatedNotasLoteRoute,
   AuthenticatedNotasNovaRoute: AuthenticatedNotasNovaRoute,
   AuthenticatedNotasPendenciasRoute: AuthenticatedNotasPendenciasRoute,
   AuthenticatedNotasValidarRoute: AuthenticatedNotasValidarRoute,
-  AuthenticatedCargasIndexRoute: AuthenticatedCargasIndexRoute,
-  AuthenticatedCatalogoIndexRoute: AuthenticatedCatalogoIndexRoute,
   AuthenticatedNotasIndexRoute: AuthenticatedNotasIndexRoute,
   AuthenticatedNotasIdEditarRoute: AuthenticatedNotasIdEditarRoute,
   AuthenticatedNotasIdIndexRoute: AuthenticatedNotasIdIndexRoute,

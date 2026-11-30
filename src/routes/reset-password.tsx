@@ -58,7 +58,7 @@ function ResetPasswordPage() {
       return;
     }
     toast.success("Senha redefinida com sucesso");
-    navigate({ to: "/dashboard", replace: true });
+    navigate({ to: "/recebimento", replace: true });
   };
 
   return (

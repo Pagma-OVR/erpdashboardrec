@@ -14,7 +14,7 @@ export const Route = createFileRoute("/auth")({
     typeof s["next"] === "string" ? { next: s["next"] } : {},
   // Login desativado temporariamente.
   beforeLoad: () => {
-    throw redirect({ to: "/dashboard" });
+    throw redirect({ to: "/recebimento" });
   },
   head: () => ({
     meta: [
@@ -44,7 +44,7 @@ function AuthPage() {
     if (target) {
       window.location.href = target;
     } else {
-      navigate({ to: "/dashboard", replace: true });
+      navigate({ to: "/recebimento", replace: true });
     }
   };
 
@@ -103,7 +103,7 @@ function AuthPage() {
     e.preventDefault();
     if (!validate()) return;
     setLoading(true);
-    const redirectPath = safeNext(next) ?? "/dashboard";
+    const redirectPath = safeNext(next) ?? "/recebimento";
     const { error } = await supabase.auth.signUp({
       email: email.trim(),
       password,

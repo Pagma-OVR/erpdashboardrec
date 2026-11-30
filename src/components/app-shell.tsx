@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, FileText, Plus, LogOut, Menu, X, Receipt, UserCog, PackageX, Package, FileWarning, ClipboardCheck, Camera, Truck, Warehouse } from "lucide-react";
+import { FileText, Plus, LogOut, Menu, X, Receipt, UserCog, FileWarning, ClipboardCheck, Camera, Warehouse } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -12,34 +12,22 @@ type NavSection = { label: string; items: NavItem[] };
 
 const NAV_SECTIONS: NavSection[] = [
   {
-    label: "Visão Geral",
-    items: [
-      { label: "Painel", to: "/dashboard", icon: LayoutDashboard },
-      { label: "Pátio", to: "/patio", icon: Warehouse },
-    ],
-  },
-  {
     label: "Recebimento",
-    items: [
-      { label: "Cargas", to: "/cargas", icon: Truck },
-      { label: "Registrar Nota", to: "/notas/nova", icon: Plus },
-      { label: "Notas por Foto", to: "/notas/lote", icon: Camera },
-      { label: "Notas Fiscais", to: "/notas", icon: FileText },
-      { label: "Validar Consinco", to: "/notas/validar", icon: ClipboardCheck },
-      { label: "Pendências", to: "/notas/pendencias", icon: FileWarning },
-      { label: "Canhotos Retidos", to: "/canhotos", icon: Receipt },
-    ],
+    items: [{ label: "Recebimento", to: "/recebimento", icon: Warehouse }],
   },
   {
     label: "Devoluções",
-    items: [{ label: "Devoluções no ato", to: "/devolucoes", icon: PackageX }],
+    items: [
+      { label: "Notas de devolução", to: "/notas", icon: FileText },
+      { label: "Registrar nota", to: "/notas/nova", icon: Plus },
+      { label: "Notas por foto", to: "/notas/lote", icon: Camera },
+      { label: "Validar Consinco", to: "/notas/validar", icon: ClipboardCheck },
+      { label: "Pendências", to: "/notas/pendencias", icon: FileWarning },
+      { label: "Canhotos retidos", to: "/canhotos", icon: Receipt },
+    ],
   },
   {
-    label: "Cadastros",
-    items: [{ label: "Catálogo de Produtos", to: "/catalogo", icon: Package }],
-  },
-  {
-    label: "Configurações",
+    label: "Conta",
     items: [{ label: "Minha Conta", to: "/perfil", icon: UserCog }],
   },
 ];
@@ -51,7 +39,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
 
   const isActive = (to: string) =>
-    to === "/dashboard" ? pathname === to : pathname === to || pathname.startsWith(to + "/");
+    to === "/notas"
+      ? pathname === to || (/^\/notas\/[^/]+/.test(pathname) && !["/notas/nova", "/notas/lote", "/notas/validar", "/notas/pendencias"].includes(pathname))
+      : pathname === to || pathname.startsWith(to + "/");
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -68,7 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Mobile top bar */}
       <div className="lg:hidden fixed top-0 inset-x-0 z-40 flex items-center justify-between h-14 px-4 bg-sidebar text-sidebar-foreground border-b border-sidebar-border">
-        <Link to="/dashboard" className="flex items-center gap-2">
+        <Link to="/recebimento" className="flex items-center gap-2">
           <div className="grid h-8 w-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
             <FileText className="h-4 w-4" />
           </div>
@@ -130,7 +120,7 @@ function SidebarContent({
         </div>
         <div>
           <div className="font-bold tracking-tight">NotaFiscal</div>
-          <div className="text-[11px] text-sidebar-foreground/60 -mt-0.5">Gestão de devoluções</div>
+          <div className="text-[11px] text-sidebar-foreground/60 -mt-0.5">Recebimento e devoluções</div>
         </div>
       </div>
 

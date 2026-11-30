@@ -17,7 +17,7 @@ export * as pagamentosService from "./pagamentos.service";
 export * as empresasService from "./empresas.service";
 export * as auditoriaService from "./auditoria.service";
 export * as cargasService from "./cargas.service";
-export * as devolucoesService from "./devolucoes.service";
+export * as notasDevolucaoService from "./notas-devolucao.service";
 export * as indicadoresService from "./indicadores.service";
 export * as usuariosService from "./usuarios.service";
 export * as storageService from "./storage.service";

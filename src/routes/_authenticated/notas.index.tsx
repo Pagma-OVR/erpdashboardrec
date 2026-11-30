@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { STATUS_DEVOLUCAO_LABEL, emAtraso, type StatusDevolucao } from "@/lib/notas-devolucao";
+import { StatusDevolucaoBadge } from "@/components/nota-ciclo";
 import {
   Search,
   Plus,
@@ -52,7 +54,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 export const Route = createFileRoute("/_authenticated/notas/")({
   head: () => ({
     meta: [
-      { title: "Notas Fiscais — NotaFiscal" },
+      { title: "Notas de devolução — NotaFiscal" },
       { name: "description", content: "Lista de notas fiscais de devolução com pesquisa, filtros e exportação." },
     ],
   }),
@@ -70,6 +72,8 @@ function NotasList() {
   const [dataEmissao, setDataEmissao] = useState("");
   const [de, setDe] = useState("");
   const [ate, setAte] = useState("");
+  const [statusDev, setStatusDev] = useState<"" | "abertas" | "atraso" | StatusDevolucao>("");
+  const agoraIso = useMemo(() => new Date().toISOString(), []);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const [toDelete, setToDelete] = useState<Nota | null>(null);
@@ -107,6 +111,10 @@ function NotasList() {
       if (dataEmissao && n.data_emissao !== dataEmissao) return false;
       if (de && n.data_emissao < de) return false;
       if (ate && n.data_emissao > ate) return false;
+      const st = n.status_devolucao ?? "emitida";
+      if (statusDev === "abertas" && (st === "concluida" || st === "cancelada")) return false;
+      if (statusDev === "atraso" && !emAtraso(st, n.emitida_em ?? n.data_cadastro, agoraIso)) return false;
+      if (statusDev && statusDev !== "abertas" && statusDev !== "atraso" && st !== statusDev) return false;
       return true;
     });
     list = [...list].sort((a, b) => {
@@ -114,7 +122,7 @@ function NotasList() {
       return sortDir === "asc" ? cmp : -cmp;
     });
     return list;
-  }, [data, searchDebounced, numero, motivo, dataEmissao, de, ate, sortDir]);
+  }, [data, searchDebounced, numero, motivo, dataEmissao, de, ate, sortDir, statusDev, agoraIso]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -127,6 +135,7 @@ function NotasList() {
     setDataEmissao("");
     setDe("");
     setAte("");
+    setStatusDev("");
     setPage(1);
   };
 
@@ -212,7 +221,7 @@ function NotasList() {
     <div className="space-y-6">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight truncate">Notas Fiscais</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight truncate">Notas de devolução</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {filtered.length} {filtered.length === 1 ? "registro" : "registros"}
           </p>
@@ -267,6 +276,15 @@ function NotasList() {
             />
           </div>
           <div>
+            <Label htmlFor="filtro-andamento" className="text-xs">Andamento</Label>
+            <select id="filtro-andamento" value={statusDev} onChange={(e) => { setStatusDev(e.target.value as typeof statusDev); setPage(1); }} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+              <option value="">Todas</option>
+              <option value="abertas">Em aberto</option>
+              <option value="atraso">Em atraso (sem crédito)</option>
+              {(Object.keys(STATUS_DEVOLUCAO_LABEL) as StatusDevolucao[]).map((k) => <option key={k} value={k}>{STATUS_DEVOLUCAO_LABEL[k]}</option>)}
+            </select>
+          </div>
+          <div>
             <Label className="text-xs">Número da nota</Label>
             <Input value={numero} onChange={(e) => { setNumero(e.target.value); setPage(1); }} placeholder="Ex: 12345" />
           </div>
@@ -287,7 +305,7 @@ function NotasList() {
             <Input type="date" value={ate} onChange={(e) => { setAte(e.target.value); setPage(1); }} />
           </div>
         </div>
-        {(search || numero || motivo || dataEmissao || de || ate) && (
+        {(search || numero || motivo || dataEmissao || de || ate || statusDev) && (
           <div className="mt-3">
             <Button variant="ghost" size="sm" onClick={clearFilters}>
               Limpar filtros
@@ -331,6 +349,7 @@ function NotasList() {
                   />
                 </th>
                 <th className="text-left px-4 py-3 font-semibold">Fornecedor</th>
+                <th className="text-left px-4 py-3 font-semibold">Andamento</th>
                 <th className="text-left px-4 py-3 font-semibold">
                   <button
                     onClick={() => setSortDir(sortDir === "asc" ? "desc" : "asc")}
@@ -349,10 +368,10 @@ function NotasList() {
 
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">Carregando…</td></tr>
+                <tr><td colSpan={8} className="px-4 py-12 text-center text-muted-foreground">Carregando…</td></tr>
               ) : paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-16 text-center">
+                  <td colSpan={8} className="px-4 py-16 text-center">
                     <FileText className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                     <p className="text-muted-foreground">
                       Nenhuma nota encontrada.{" "}
@@ -373,6 +392,9 @@ function NotasList() {
                       />
                     </td>
                     <td className="px-4 py-3 font-medium">{n.fornecedor}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <StatusDevolucaoBadge status={n.status_devolucao ?? "emitida"} atraso={emAtraso(n.status_devolucao ?? "emitida", n.emitida_em ?? n.data_cadastro, agoraIso)} />
+                    </td>
                     <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{formatDate(n.data_emissao)}</td>
                     <td className="px-4 py-3 text-muted-foreground max-w-xs">
                       <div className="truncate">{n.motivo_devolucao}</div>

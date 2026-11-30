@@ -26,6 +26,7 @@ import {
   removerArquivo,
   type Nota,
 } from "@/lib/notas";
+import { NotaCiclo } from "@/components/nota-ciclo";
 
 export const Route = createFileRoute("/_authenticated/notas/$id/")({
   head: () => ({
@@ -131,6 +132,7 @@ function NotaView() {
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-2 space-y-4">
+          <NotaCiclo notaId={nota.id} />
           <div className="rounded-xl border bg-card p-6 shadow-sm">
             <div className="flex items-start gap-3 mb-5">
               <div className="grid h-11 w-11 place-items-center rounded-lg bg-primary/10 text-primary shrink-0">

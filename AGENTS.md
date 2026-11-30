@@ -14,4 +14,7 @@
 - The unit of work is the `carga` (one vehicle/supplier with many notes); all receiving times are derived from timestamps on `cargas`, never typed by users — keeps KPIs trustworthy.
 - Pure load rules (status transitions, timestamps per step, time math, motive labels) live in `src/lib/cargas.ts` with tests in `src/test/cargas.test.ts` — testable without the DB.
 - Tables not yet in generated types are accessed through `src/services/db.ts` (untyped client) — remove its use once types regenerate.
-- Dashboard tab "Fiscal" reuses `src/components/painel-fiscal.tsx`; the coordinator KPIs come from `src/services/indicadores.service.ts`.
+- One receiving screen `/recebimento` (KPIs + load board + side sheet for load detail/new load); `/dashboard` only redirects there; Pátio/Cargas/Painel pages were merged — avoids redundant screens.
+- Product catalog and "Devoluções no ato" were removed (tables kept, unused); a refusal is recorded as a nota de devolução — product direction.
+- Return-note lifecycle (status_devolucao + one timestamp per step) rules live in `src/lib/notas-devolucao.ts`, tested in `src/test/notas-devolucao.test.ts` — timestamps are never typed by users.
+- The fiscal panel `src/components/painel-fiscal.tsx` is a collapsible section of /recebimento; KPIs come from `src/services/indicadores.service.ts`.

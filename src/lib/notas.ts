@@ -16,6 +16,9 @@ export type Nota = {
   empresa_id?: string | null;
   status?: string | null;
   finalizada_em?: string | null;
+  status_devolucao?: import("./notas-devolucao").StatusDevolucao | null;
+  emitida_em?: string | null;
+  valor_nota?: number | null;
 };
 
 /** Tamanho máximo do campo Número da Nota Fiscal em todo o sistema. */
