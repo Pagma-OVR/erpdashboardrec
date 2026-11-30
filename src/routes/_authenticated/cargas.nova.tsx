@@ -26,7 +26,7 @@ function NovaCarga() {
   const salvar = useMutation({
     mutationFn: () =>
       cargasService.criar({
-        criado_por: user.id,
+        criado_por: user?.id ?? "",
         fornecedor: f.fornecedor.trim(),
         placa: f.placa.trim().toUpperCase() || null,
         motorista: f.motorista.trim() || null,

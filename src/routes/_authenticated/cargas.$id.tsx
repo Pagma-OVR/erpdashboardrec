@@ -278,7 +278,7 @@ function NovaDevolucao({ carga, onClose }: { carga: Carga; onClose: () => void }
   const salvar = useMutation({
     mutationFn: () =>
       devolucoesService.registrar({
-        userId: user.id, cargaId: carga.id, notaId: notaId || null, tipo, motivo, motivoTexto: MOTIVO_LABEL[motivo] + (obs ? ` — ${obs}` : ""),
+        userId: user?.id ?? "", cargaId: carga.id, notaId: notaId || null, tipo, motivo, motivoTexto: MOTIVO_LABEL[motivo] + (obs ? ` — ${obs}` : ""),
         valor: valor ? Number(valor.replace(",", ".")) : null, observacoes: obs || null, itens, arquivos,
       }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["cargas"] }); qc.invalidateQueries({ queryKey: ["devolucoes"] }); toast.success("Recusa registrada"); onClose(); },
