@@ -137,7 +137,6 @@ CREATE POLICY "devolucao_fotos_delete" ON public.devolucao_fotos FOR DELETE TO a
 CREATE INDEX devolucao_fotos_dev_idx ON public.devolucao_fotos (devolucao_id);
 CREATE INDEX devolucao_fotos_user_idx ON public.devolucao_fotos (criado_por);
 
-INSERT INTO storage.buckets (id, name, public) VALUES ('devolucao-fotos', 'devolucao-fotos', false) ON CONFLICT (id) DO NOTHING;
 CREATE POLICY "devolucao_fotos_obj_select" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'devolucao-fotos' AND (storage.foldername(name))[1] = (select auth.uid())::text);
 CREATE POLICY "devolucao_fotos_obj_insert" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'devolucao-fotos' AND (storage.foldername(name))[1] = (select auth.uid())::text);
 CREATE POLICY "devolucao_fotos_obj_delete" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'devolucao-fotos' AND (storage.foldername(name))[1] = (select auth.uid())::text);

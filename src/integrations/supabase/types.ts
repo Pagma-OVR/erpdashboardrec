@@ -345,6 +345,124 @@ export type Database = {
           },
         ]
       }
+      carga_eventos: {
+        Row: {
+          carga_id: string
+          created_at: string
+          criado_por: string
+          id: string
+          status_anterior: Database["public"]["Enums"]["carga_status"] | null
+          status_novo: Database["public"]["Enums"]["carga_status"]
+        }
+        Insert: {
+          carga_id: string
+          created_at?: string
+          criado_por: string
+          id?: string
+          status_anterior?: Database["public"]["Enums"]["carga_status"] | null
+          status_novo: Database["public"]["Enums"]["carga_status"]
+        }
+        Update: {
+          carga_id?: string
+          created_at?: string
+          criado_por?: string
+          id?: string
+          status_anterior?: Database["public"]["Enums"]["carga_status"] | null
+          status_novo?: Database["public"]["Enums"]["carga_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carga_eventos_carga_id_fkey"
+            columns: ["carga_id"]
+            isOneToOne: false
+            referencedRelation: "cargas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cargas: {
+        Row: {
+          chegada_em: string
+          conferencia_fim_em: string | null
+          conferencia_inicio_em: string | null
+          conferente: string | null
+          created_at: string
+          criado_por: string
+          doca: string | null
+          fornecedor: string
+          fornecedor_id: string | null
+          id: string
+          liberacao_doca_em: string | null
+          motorista: string | null
+          observacoes: string | null
+          peso: number | null
+          placa: string | null
+          saida_em: string | null
+          status: Database["public"]["Enums"]["carga_status"]
+          tipo_veiculo: string | null
+          transportadora: string | null
+          triagem_inicio_em: string | null
+          updated_at: string
+          volumes: number | null
+        }
+        Insert: {
+          chegada_em?: string
+          conferencia_fim_em?: string | null
+          conferencia_inicio_em?: string | null
+          conferente?: string | null
+          created_at?: string
+          criado_por?: string
+          doca?: string | null
+          fornecedor: string
+          fornecedor_id?: string | null
+          id?: string
+          liberacao_doca_em?: string | null
+          motorista?: string | null
+          observacoes?: string | null
+          peso?: number | null
+          placa?: string | null
+          saida_em?: string | null
+          status?: Database["public"]["Enums"]["carga_status"]
+          tipo_veiculo?: string | null
+          transportadora?: string | null
+          triagem_inicio_em?: string | null
+          updated_at?: string
+          volumes?: number | null
+        }
+        Update: {
+          chegada_em?: string
+          conferencia_fim_em?: string | null
+          conferencia_inicio_em?: string | null
+          conferente?: string | null
+          created_at?: string
+          criado_por?: string
+          doca?: string | null
+          fornecedor?: string
+          fornecedor_id?: string | null
+          id?: string
+          liberacao_doca_em?: string | null
+          motorista?: string | null
+          observacoes?: string | null
+          peso?: number | null
+          placa?: string | null
+          saida_em?: string | null
+          status?: Database["public"]["Enums"]["carga_status"]
+          tipo_veiculo?: string | null
+          transportadora?: string | null
+          triagem_inicio_em?: string | null
+          updated_at?: string
+          volumes?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cargas_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       configuracoes_lista: {
         Row: {
           created_at: string
@@ -368,6 +486,143 @@ export type Database = {
           valor?: string
         }
         Relationships: []
+      }
+      devolucao_fotos: {
+        Row: {
+          created_at: string
+          criado_por: string
+          devolucao_id: string
+          id: string
+          nome: string | null
+          path: string
+        }
+        Insert: {
+          created_at?: string
+          criado_por?: string
+          devolucao_id: string
+          id?: string
+          nome?: string | null
+          path: string
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string
+          devolucao_id?: string
+          id?: string
+          nome?: string | null
+          path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "devolucao_fotos_devolucao_id_fkey"
+            columns: ["devolucao_id"]
+            isOneToOne: false
+            referencedRelation: "devolucoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      devolucao_itens: {
+        Row: {
+          created_at: string
+          criado_por: string
+          descricao: string
+          devolucao_id: string
+          ean: string | null
+          id: string
+          produto_id: string | null
+          quantidade: number
+          sku: string | null
+        }
+        Insert: {
+          created_at?: string
+          criado_por?: string
+          descricao: string
+          devolucao_id: string
+          ean?: string | null
+          id?: string
+          produto_id?: string | null
+          quantidade?: number
+          sku?: string | null
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string
+          descricao?: string
+          devolucao_id?: string
+          ean?: string | null
+          id?: string
+          produto_id?: string | null
+          quantidade?: number
+          sku?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "devolucao_itens_devolucao_id_fkey"
+            columns: ["devolucao_id"]
+            isOneToOne: false
+            referencedRelation: "devolucoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "devolucao_itens_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos_catalogo"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      devolucoes: {
+        Row: {
+          carga_id: string
+          created_at: string
+          criado_por: string
+          id: string
+          motivo: Database["public"]["Enums"]["devolucao_motivo"]
+          nota_id: string | null
+          observacoes: string | null
+          tipo: Database["public"]["Enums"]["devolucao_tipo"]
+          valor: number | null
+        }
+        Insert: {
+          carga_id: string
+          created_at?: string
+          criado_por?: string
+          id?: string
+          motivo: Database["public"]["Enums"]["devolucao_motivo"]
+          nota_id?: string | null
+          observacoes?: string | null
+          tipo?: Database["public"]["Enums"]["devolucao_tipo"]
+          valor?: number | null
+        }
+        Update: {
+          carga_id?: string
+          created_at?: string
+          criado_por?: string
+          id?: string
+          motivo?: Database["public"]["Enums"]["devolucao_motivo"]
+          nota_id?: string | null
+          observacoes?: string | null
+          tipo?: Database["public"]["Enums"]["devolucao_tipo"]
+          valor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "devolucoes_carga_id_fkey"
+            columns: ["carga_id"]
+            isOneToOne: false
+            referencedRelation: "cargas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "devolucoes_nota_id_fkey"
+            columns: ["nota_id"]
+            isOneToOne: false
+            referencedRelation: "notas_fiscais"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       empresas: {
         Row: {
@@ -607,17 +862,25 @@ export type Database = {
       notas_fiscais: {
         Row: {
           arquivo_url: string | null
+          cancelada_em: string | null
+          canhoto_status: Database["public"]["Enums"]["canhoto_status"]
+          carga_id: string | null
           categoria_devolucao: string | null
+          concluida_em: string | null
+          creditada_em: string | null
           criado_por: string
           data_cadastro: string
           data_emissao: string
+          emitida_em: string | null
           empresa: string | null
           empresa_id: string | null
+          enviada_em: string | null
           filial: string | null
           finalizada_em: string | null
           fornecedor: string
           fornecedor_id: string | null
           id: string
+          motivo_codigo: string | null
           motivo_devolucao: string
           nome_arquivo: string | null
           numero_nota: string | null
@@ -628,23 +891,33 @@ export type Database = {
           responsavel: string | null
           serie: string | null
           status: Database["public"]["Enums"]["nota_status"]
+          status_devolucao: string
+          tipo_devolucao: string | null
           transportadora: string | null
           updated_at: string
           valor_nota: number | null
         }
         Insert: {
           arquivo_url?: string | null
+          cancelada_em?: string | null
+          canhoto_status?: Database["public"]["Enums"]["canhoto_status"]
+          carga_id?: string | null
           categoria_devolucao?: string | null
+          concluida_em?: string | null
+          creditada_em?: string | null
           criado_por: string
           data_cadastro?: string
           data_emissao: string
+          emitida_em?: string | null
           empresa?: string | null
           empresa_id?: string | null
+          enviada_em?: string | null
           filial?: string | null
           finalizada_em?: string | null
           fornecedor: string
           fornecedor_id?: string | null
           id?: string
+          motivo_codigo?: string | null
           motivo_devolucao: string
           nome_arquivo?: string | null
           numero_nota?: string | null
@@ -655,23 +928,33 @@ export type Database = {
           responsavel?: string | null
           serie?: string | null
           status?: Database["public"]["Enums"]["nota_status"]
+          status_devolucao?: string
+          tipo_devolucao?: string | null
           transportadora?: string | null
           updated_at?: string
           valor_nota?: number | null
         }
         Update: {
           arquivo_url?: string | null
+          cancelada_em?: string | null
+          canhoto_status?: Database["public"]["Enums"]["canhoto_status"]
+          carga_id?: string | null
           categoria_devolucao?: string | null
+          concluida_em?: string | null
+          creditada_em?: string | null
           criado_por?: string
           data_cadastro?: string
           data_emissao?: string
+          emitida_em?: string | null
           empresa?: string | null
           empresa_id?: string | null
+          enviada_em?: string | null
           filial?: string | null
           finalizada_em?: string | null
           fornecedor?: string
           fornecedor_id?: string | null
           id?: string
+          motivo_codigo?: string | null
           motivo_devolucao?: string
           nome_arquivo?: string | null
           numero_nota?: string | null
@@ -682,11 +965,20 @@ export type Database = {
           responsavel?: string | null
           serie?: string | null
           status?: Database["public"]["Enums"]["nota_status"]
+          status_devolucao?: string
+          tipo_devolucao?: string | null
           transportadora?: string | null
           updated_at?: string
           valor_nota?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "notas_fiscais_carga_id_fkey"
+            columns: ["carga_id"]
+            isOneToOne: false
+            referencedRelation: "cargas"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notas_fiscais_empresa_id_fkey"
             columns: ["empresa_id"]
@@ -1137,6 +1429,30 @@ export type Database = {
         | "em_analise"
         | "aguardando_decisao"
         | "aguardando_coleta"
+      canhoto_status:
+        | "pendente"
+        | "retido_fisico"
+        | "digitalizado"
+        | "enviado_financeiro"
+      carga_status:
+        | "aguardando_triagem"
+        | "em_triagem"
+        | "em_doca"
+        | "em_conferencia"
+        | "com_divergencia"
+        | "finalizada"
+        | "cancelada"
+      devolucao_motivo:
+        | "pedido_inexistente"
+        | "divergencia_preco"
+        | "divergencia_fiscal"
+        | "falta"
+        | "sobra"
+        | "avaria_transporte"
+        | "validade"
+        | "inversao_produto"
+        | "outro"
+      devolucao_tipo: "total" | "parcial"
       nota_pendencia_status: "pendente" | "resolvida" | "justificada"
       nota_prioridade: "baixa" | "media" | "alta" | "urgente"
       nota_status:
@@ -1301,6 +1617,33 @@ export const Constants = {
         "aguardando_decisao",
         "aguardando_coleta",
       ],
+      canhoto_status: [
+        "pendente",
+        "retido_fisico",
+        "digitalizado",
+        "enviado_financeiro",
+      ],
+      carga_status: [
+        "aguardando_triagem",
+        "em_triagem",
+        "em_doca",
+        "em_conferencia",
+        "com_divergencia",
+        "finalizada",
+        "cancelada",
+      ],
+      devolucao_motivo: [
+        "pedido_inexistente",
+        "divergencia_preco",
+        "divergencia_fiscal",
+        "falta",
+        "sobra",
+        "avaria_transporte",
+        "validade",
+        "inversao_produto",
+        "outro",
+      ],
+      devolucao_tipo: ["total", "parcial"],
       nota_pendencia_status: ["pendente", "resolvida", "justificada"],
       nota_prioridade: ["baixa", "media", "alta", "urgente"],
       nota_status: [
