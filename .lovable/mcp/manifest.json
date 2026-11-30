@@ -42,9 +42,9 @@
         "outputSchema": null
       },
       {
-        "name": "list_avarias",
-        "title": "Listar troca e avaria",
-        "description": "Lista ocorrências de troca e avaria do usuário, opcionalmente filtradas por status. Ordena da mais recente para a mais antiga.",
+        "name": "list_cargas",
+        "title": "Listar cargas",
+        "description": "Lista as cargas de recebimento (veículo/fornecedor) com etapa atual e horários, mais recentes primeiro.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -54,102 +54,15 @@
           "$schema": "http://json-schema.org/draft-07/schema#",
           "type": "object",
           "properties": {
-            "status": {
-              "description": "Filtro opcional por status operacional.",
-              "type": "string",
-              "enum": [
-                "em_analise",
-                "aguardando_decisao",
-                "aguardando_devolucao",
-                "aguardando_coleta",
-                "finalizado"
-              ]
-            },
             "limit": {
-              "description": "Máximo de resultados (padrão 25).",
               "type": "integer",
               "minimum": 1,
               "maximum": 100
+            },
+            "somente_abertas": {
+              "type": "boolean"
             }
           }
-        },
-        "outputSchema": null
-      },
-      {
-        "name": "create_avaria",
-        "title": "Registrar nova ocorrência de avaria",
-        "description": "Cria uma nova ocorrência de troca e avaria. Informe o produto (id do catálogo OU descrição livre), fornecedor, quantidades, origem, destino previsto e motivo.",
-        "annotations": {
-          "readOnlyHint": false,
-          "destructiveHint": false,
-          "openWorldHint": false
-        },
-        "inputSchema": {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "type": "object",
-          "properties": {
-            "produto_id": {
-              "description": "ID do produto no Catálogo (opcional).",
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            },
-            "produto": {
-              "type": "string",
-              "minLength": 1,
-              "description": "Descrição do produto (obrigatório se não houver produto_id)."
-            },
-            "fornecedor": {
-              "type": "string",
-              "minLength": 1
-            },
-            "quantidade_total": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9007199254740991
-            },
-            "quantidade_aproveitavel": {
-              "default": 0,
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "origem": {
-              "default": "cd",
-              "type": "string",
-              "enum": [
-                "cd",
-                "loja",
-                "fornecedor",
-                "transporte",
-                "outro"
-              ]
-            },
-            "destino_previsto": {
-              "default": "aguardando_definicao",
-              "type": "string",
-              "enum": [
-                "aguardando_definicao",
-                "devolver_fornecedor",
-                "descartar",
-                "transferir_loja",
-                "aproveitamento_interno"
-              ]
-            },
-            "motivo": {
-              "type": "string",
-              "minLength": 1
-            },
-            "observacoes": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "produto",
-            "fornecedor",
-            "quantidade_total",
-            "motivo"
-          ]
         },
         "outputSchema": null
       },
