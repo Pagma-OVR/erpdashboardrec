@@ -18,3 +18,7 @@
 - Product catalog and "Devoluções no ato" were removed (tables kept, unused); a refusal is recorded as a nota de devolução — product direction.
 - Return-note lifecycle (status_devolucao + one timestamp per step) rules live in `src/lib/notas-devolucao.ts`, tested in `src/test/notas-devolucao.test.ts` — timestamps are never typed by users.
 - The fiscal panel `src/components/painel-fiscal.tsx` is a collapsible section of /recebimento; KPIs come from `src/services/indicadores.service.ts`.
+- Visual tokens (Mambo black/red, Barlow fonts, light/dark/"doca" high-contrast modes) live in `src/styles.css`; mode switching is `src/components/visual-theme.tsx` — components use semantic tokens only, never raw palette colors.
+- Route titles/descriptions go through `src/lib/page-head.ts` (`pageHead`) so every page carries the MamboDock name consistently.
+- The load board (`src/components/carga-quadro.tsx`) moves cards only to statuses allowed by `TRANSICOES` and always asks for confirmation — drag never bypasses load rules.
+- "Dados de exemplo / Pior caso" fixtures (`src/lib/recebimento-exemplos.ts`) are display-only and must never be written to the database.

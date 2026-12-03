@@ -6,6 +6,6 @@
 - [ ] Futuro: agendamento prévio de cargas; cadastro de fornecedores no menu
 
 ## Redesenho MamboDock
-- [ ] Aplicar identidade Mambo, tipografia, modo claro/escuro/doca e navegação recolhível
-- [ ] Redesenhar indicadores, quadro de cargas e telas de devolução sem mudar regras
-- [ ] Validar dados reais, exemplos/pior caso e telas de desktop/celular
+- [x] Aplicar identidade Mambo, tipografia, modo claro/escuro/doca e navegação recolhível
+- [x] Redesenhar indicadores, quadro de cargas e telas de devolução sem mudar regras
+- [x] Validar dados reais, exemplos/pior caso e telas de desktop/celular
